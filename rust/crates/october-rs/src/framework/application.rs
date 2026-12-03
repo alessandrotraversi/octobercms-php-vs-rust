@@ -18,6 +18,10 @@ fn builder() -> ApplicationBuilder {
         .with_seeders(|seeders, _| {
             seeders.discover(env!("CARGO_CRATE_NAME"));
         })
+        // Commands also live in this library crate (`theme:inspect`, later `compat:check`).
+        .with_commands(|commands, _| {
+            commands.discover(env!("CARGO_CRATE_NAME"));
+        })
 }
 
 /// Runs the application with the process arguments: no command (or `serve`) starts the HTTP

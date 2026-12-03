@@ -591,7 +591,7 @@ graph TD
 - [ ] A malformed INI line produces an error naming the file and line
 - [ ] A non-UTF-8 file produces an error naming the file and byte offset
 - [ ] A file over 1 MB is rejected with an error naming its size and the limit
-- [ ] Editing a partial changes the next response; adding a new page makes its URL respond without restart; deleting a page makes its URL return 404
+- [ ] Editing a template changes what the next lookup returns; a page added or deleted appears in or leaves the page listing within one relist interval, without restart (the HTTP-level checks of the same behavior are in F04, F05 and the cross-feature criteria)
 - [ ] Requests for `../`, encoded `..%2f`, absolute paths and symlinks that leave the theme folder return 404 and log a security event
 - [ ] Property tests over random section/INI input never panic
 
@@ -695,7 +695,7 @@ graph TD
 
 ### Cross-Feature Integration
 - [ ] The theme folder configured in F01 is the one F02 loads, and changing `OCTOBER_RS_THEME` loads another theme
-- [ ] Pages, settings and line numbers parsed by F02 drive routes in F04 and rendering in F05; a settings change to a page's `url` changes routing on the next request
+- [ ] Pages, settings and line numbers parsed by F02 drive routes in F04 and rendering in F05; a settings change to a page's `url` changes routing on the next request; adding a page makes its URL respond without restart and deleting it makes the URL return 404
 - [ ] A theme change notification from F02 invalidates the cached translation used by F05, so an edited partial renders its new content on the next request
 - [ ] Parse errors and code sections recorded by F02 appear as F09 findings with the same file and line
 - [ ] Translated templates and source maps from F03 are what F05 renders, and an error in F05 reports the line F03's source map gives

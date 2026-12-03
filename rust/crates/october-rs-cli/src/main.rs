@@ -3,6 +3,9 @@
 
 use std::process::ExitCode;
 
+use std::path::Path;
+use std::sync::Arc;
+
 use october_rs::config::Config;
 use october_rs::startup;
 
@@ -21,6 +24,7 @@ fn preflight() -> Result<(), String> {
         .map_err(|error| format!("cannot read the working directory: {error}"))?;
     let config = Config::load(&working_dir).map_err(|error| error.to_string())?;
     startup::check(&config, &working_dir).map_err(|error| error.to_string())?;
+    load_theme(&working_dir.join(&config.theme_path))?;
     println!(
         "october-rs: theme {}, database {}, listening on {}:{}",
         config.theme_path.display(),
@@ -31,5 +35,23 @@ fn preflight() -> Result<(), String> {
         config.host,
         config.port
     );
+    Ok(())
+}
+
+/// Opens the theme and parses every template once (ADR 0005). Template errors are reported and the
+/// server still starts; they surface again on the requests that use those files.
+fn load_theme(path: &Path) -> Result<(), String> {
+    let theme = october_rs::theme::Theme::open(path).map_err(|error| error.to_string())?;
+    let (files, errors) = theme.scan().map_err(|error| error.to_string())?;
+    for error in &errors {
+        eprintln!("october-rs: theme error: {error}");
+    }
+    println!(
+        "october-rs: theme {} loaded: {} templates, {} with errors",
+        theme.name(),
+        files.len(),
+        errors.len()
+    );
+    october_rs::framework::theme::set_active(Arc::new(theme));
     Ok(())
 }

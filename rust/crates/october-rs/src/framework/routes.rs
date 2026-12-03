@@ -11,4 +11,5 @@ async fn home() -> &'static str {
 
 pub fn web(route: &mut Router) {
     route.get("/", home);
+    route.get("/themes/{theme}/assets/{*path}", super::theme::asset);
 }

@@ -2,7 +2,9 @@
 //! rest of October RS through the functions and types re-exported here.
 
 mod application;
+mod commands;
 mod routes;
+pub mod theme;
 
 #[path = "database/seeders/mod.rs"]
 pub mod seeders;
