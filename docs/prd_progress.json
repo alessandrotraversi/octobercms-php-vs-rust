@@ -38,12 +38,12 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
-      "cycles": 0,
+      "status": "implemented",
+      "cycles": 1,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-03T15:00:00Z",
+      "report_path": "docs/F03-template-translator/eval-report-2026-12-04T01-10-00Z.md",
+      "started_at": "2026-12-04T00:00:00Z",
+      "updated_at": "2026-12-04T01:10:00Z",
       "completed_at": null
     },
     "F04": {

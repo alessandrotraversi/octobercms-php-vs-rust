@@ -30,23 +30,28 @@ syntax that calls October RS functions, filters and tests registered on the envi
    | October | MiniJinja output |
    | --- | --- |
    | `{% partial "card" post=post %}` | `{% with post=post %}{% include __partial_template("card") %}{% endwith %}` |
-   | `{% content "about.htm" %}` | `{% include __content_template("about.htm") %}` (`.md` and `.txt` are converted by the loader into a template first) |
-   | `{% component "posts" %}` | `{% with __component=__component_vars("posts") %}{% include __component_template("posts") %}{% endwith %}` |
+   | `{% content "about.htm" name="John" %}` | `{{ __content("about.htm", {"name": "John"}) }}` — content files are not Twig (October fills `{name}` and `{list}…{/list}`), so a function returns safe HTML |
+   | `{% component "posts" perPage=5 %}` | `{% with __SELF__=__component("posts", {"perPage": 5}) %}{% include __component_template("posts") %}{% endwith %}` (`__SELF__` is October's name for the component in its markup) |
    | `{% page %}` | `{{ __page() }}` |
-   | `{% placeholder sidebar %}` | `{{ __placeholder("sidebar") }}` |
+   | `{% placeholder sidebar %}` (also with `title=`/`type=`, which only describe it for editors) | `{{ __placeholder("sidebar") }}` |
    | `{% placeholder sidebar default %}…{% endplaceholder %}` | `{% if __has_placeholder("sidebar") %}{{ __placeholder("sidebar") }}{% else %}…{% endif %}` |
-   | `{% put sidebar %}…{% endput %}` | `{% filter __put("sidebar") %}…{% endfilter %}` |
+   | `{% put sidebar %}…{% endput %}`, `{% put sidebar replace %}`, `{% put scripts once %}` | `{% filter __put("sidebar") %}…{% endfilter %}`, `__put("sidebar", "replace")`, `__put("scripts", "once")` |
+| `{% put activeNav = 'home' %}` | `{{ __put_value("activeNav", 'home') }}` |
+| `{% partial "card" body x=1 %}…{% endpartial %}` | `{% set __body0 %}…{% endset %}{% with x=1, body=__body0\|safe %}{% include __partial_template("card") %}{% endwith %}` |
    | `{% framework %}` / `{% framework extras %}` | `{{ __framework() }}` / `{{ __framework("extras") }}` |
    | `{% styles %}` / `{% scripts %}` | `{{ __styles() }}` / `{{ __scripts() }}` |
    | `{% flash %}…{% endflash %}` | `{% for __f in __flash() %}{% with type=__f.type, message=__f.message %}…{% endwith %}{% endfor %}` |
    | `{% flash success %}…{% endflash %}` | same with `__flash("success")` |
    | `{% verbatim %}…{% endverbatim %}` | `{% raw %}…{% endraw %}` |
-   | `{% for k, v in map %}` | `{% for k, v in map\|items %}` |
+   | `{% for k, v in map %}` | `{% for k, v in (map)\|__pairs %}` (`__pairs` yields `[key, value]` for maps and `[index, value]` for lists, as Twig) |
+| `{% elseif x %}` | `{% elif x %}` |
+| `{a: 1}` (unquoted hash keys), `null` | `{"a": 1}`, `none` |
+| `{% autoescape 'html' %}` | `{% autoescape true %}` |
    | `x is empty` / `x is not empty` | custom test `empty` registered on the environment (no rewrite) |
    | `\|raw` | custom filter `raw` registered as an alias of `safe` (no rewrite) |
    | `\|page`, `\|theme`, `\|media` | custom filters (no rewrite) |
 
-4. **Partials, content and component markup render inside the same MiniJinja state** through
+4. **Partials and component markup render inside the same MiniJinja state** through
    `{% include %}` of a template name resolved by an October RS function: a nested `render()` from Rust gets a
    fresh state and would drop `{% put %}` content (spike result E, `docs/adr/spikes/minijinja/`).
 5. **`{% put %}` uses a filter block:** the `__put` filter receives the rendered block, appends it to
@@ -55,10 +60,16 @@ syntax that calls October RS functions, filters and tests registered on the envi
 6. **Twig-compatible output:** the environment installs a formatter that prints booleans as Twig does
    (`1` / empty) and escapes only `& < > " '` like Twig's `htmlspecialchars` (spike result F); exact values are
    confirmed by October v4 captures.
-7. **Names starting with `__`** are reserved for October RS; a theme using them gets a diagnostic.
+7. **Names starting with `__`** are reserved for October RS; a theme using them gets a diagnostic. `__SELF__`
+   is the exception: it is October's own name for a component inside its markup.
 8. **Diagnostics:** every rewritten construct is reported `supported-with-rewrite`; unknown tags and
-   Twig features we do not translate (`{% spaceless %}`, `{% apply %}`, `{% embed %}`, `??`, macros
-   imported from other files) are `unsupported` with line and reason. The translator never drops text.
+   Twig features we do not translate (`{% spaceless %}`, `{% apply %}`, `{% embed %}`, `{% do %}`,
+   `{% cache %}`, `{% props %}`, `{% ajaxPartial %}` until F08, `{% default %}` inside `put`, `include … with`,
+   and the operators `? :`, `??`, `..`, `starts with`, `ends with`, `matches`, `#{}` interpolation) are
+   `unsupported` with line and reason, and their text is left as it is. The translator never drops text.
+10. **Twig compatibility layer** (`template::twig::configure`): the `raw` filter, the `empty` test with
+   Twig's rules (`0` and `'0'` are not empty), the `__pairs` filter and the output formatter; F05 adds the
+   October functions. MiniJinja's `preserve_order` feature keeps map order as PHP arrays do.
 9. **Environment:** one MiniJinja `Environment` per theme, autoescape HTML for `.htm`, undefined
    behavior chosen to match October's output for missing variables (set by the parity spec),
    template loader backed by the theme cache (ADR 0005).
@@ -84,5 +95,11 @@ syntax that calls October RS functions, filters and tests registered on the envi
 
 ## Deferred
 
-`{% partial %}` with a body (`{% partial "x" body %}…{% endpartial %}`), `{% cache %}`, `{% macro %}`
-imports across partials, `{% embed %}`. Each gets a diagnostic until implemented.
+`{% cache %}`, `{% macro %}` imports across partials, `{% embed %}`, and the ternary `? :` and `??`
+operators (common in themes; next candidates, before F10). Each gets a diagnostic until implemented.
+
+## Amendments
+
+- 2026-12-03 (F03): content is rendered by a function (content files are not Twig); components bind
+  `__SELF__`; `put` modifiers and `put name = value`; partial bodies implemented; `elseif`, hash keys,
+  `null`, `autoescape`; `for k, v` uses `__pairs` so lists iterate with indexes as in Twig.

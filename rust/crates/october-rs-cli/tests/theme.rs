@@ -191,3 +191,46 @@ fn inspect_reports_invalid_utf8_and_size() {
             .contains("pages/huge.htm: 1.4 MB exceeds the 1 MB template limit")
     );
 }
+
+#[test]
+fn translate_prints_minijinja_and_diagnostics() {
+    let dir = theme_workspace();
+    write(
+        &dir.path().join("themes/demo"),
+        "partials/card.htm",
+        "title = \"Card\"\n==\n<h2>{{ title }}</h2>\n{% partial \"meta\"\n   post=post %}\n{% spaceless %}x{% endspaceless %}\n",
+    );
+    let output =
+        run(command(dir.path()).args(["template:translate", "themes/demo/partials/card.htm"]));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let expected_source = "<h2>{{ title }}</h2>\n{% with post=post %}{% include __partial_template(\"meta\") %}{% endwith \n%}\n{% spaceless %}x{% endspaceless %}\n--- diagnostics (3) ---\n";
+    assert!(stdout.starts_with(expected_source), "{stdout}");
+    assert!(stdout.contains("partials/card.htm:4:1: supported-with-rewrite partial: `{% partial %}` is translated to MiniJinja"), "{stdout}");
+    assert!(
+        stdout.contains(
+            "partials/card.htm:6:1: unsupported spaceless: `{% spaceless %}` is not translated"
+        ),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn translate_refuses_content_files() {
+    let dir = theme_workspace();
+    write(
+        &dir.path().join("themes/demo"),
+        "content/about.htm",
+        "<p>{name}</p>",
+    );
+    let output =
+        run(command(dir.path()).args(["template:translate", "themes/demo/content/about.htm"]));
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("content files are not Twig templates")
+    );
+}

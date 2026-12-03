@@ -110,10 +110,11 @@ requested partials through the same pipeline → serialize the response in Octob
 - Lexer over markup → token stream with spans; rewriter emits line-preserving output, a column map,
   and diagnostics.
 - One MiniJinja `Environment` per theme with October RS functions (`__partial_template`,
-  `__content_template`, `__component_template`, `__component_vars`, `__page`, `__placeholder`,
-  `__has_placeholder`, `__framework`, `__styles`,
-  `__scripts`, `__flash`), filters (`__put`, `page`, `theme`, `media`, `raw`), tests (`empty`),
-  autoescape on, a Twig-compatible formatter, loader backed by the theme cache.
+  `__content`, `__component_template`, `__component`, `__page`, `__placeholder`,
+  `__has_placeholder`, `__put_value`, `__framework`, `__styles`, `__scripts`, `__meta`, `__flash`),
+  filters (`__put`, `__pairs`, `page`, `theme`, `media`, `raw`), tests (`empty`),
+  autoescape on, a Twig-compatible formatter, loader backed by the theme cache. F03 ships the
+  translator and the Twig layer (`template::twig::configure`); F05 registers the October functions.
 - Verified by the spike in `docs/adr/spikes/minijinja/` (MiniJinja 3.1.0).
 
 ### 4.3 Routing (`routing`) — ADR 0007
