@@ -1,0 +1,18 @@
+--- page output ---
+<h1>Hello</h1>
+
+<aside>from partial</aside>
+N
+[a=1][b=2]
+empty-list:1 empty-str:1 nonempty: not-empty:1
+escaped:&lt;b&gt;x&lt;/b&gt; raw:<b>x</b>
+bools:[1][] slash:a/b quote:it&#039;s
+--- extension after render ---
+Some(
+    RenderCtx {
+        placeholders: {
+            "scripts": "<script>1</script><script>2</script><script src=\"/side.js\"></script>",
+            "sidebar": "<p>page sidebar</p>",
+        },
+    },
+)

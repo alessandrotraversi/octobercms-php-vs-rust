@@ -1,0 +1,29 @@
+# Rust
+target/
+
+# Local runtime state (scripts/init.sh)
+.pids/
+storage/*.sqlite
+storage/*.sqlite-*
+
+# Claude Code / Kiro local state
+.claude/settings.local.json
+.claude/worktrees/
+.kiro/worktrees/
+.playwright-mcp/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# PHP edition: the October CMS v4 install is October's licensed code (ADR 0002, ADR 0016)
+php/october/
+
+# Never commit the official October demo theme or captures from it
+themes/october-demo/
+private/
+
+# OS / editors
+.DS_Store
+*.log

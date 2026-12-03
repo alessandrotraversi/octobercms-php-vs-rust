@@ -1,0 +1,72 @@
+# Language and tool versions for October RS (ADR 0017). Always use mise; never brew/rustup/nvm directly.
+# First time: `mise trust && mise install`. Agents and scripts: put mise shims on PATH or use `mise exec --`.
+
+[tools]
+# Rust edition (rust/): Laravel Rust needs 1.99 or later.
+rust = { version = "1.99", components = ["clippy", "rustfmt"] }
+# PHP edition (php/october): October CMS v4 needs PHP 8.2+. The registry's php plugin
+# builds from source and installs Composer alongside PHP.
+php = "8.4"
+# MCP servers (.mcp.json) run through npx.
+node = "22"
+# Cargo tools used by the quality gates and the benchmark.
+"cargo:cargo-deny" = "latest"
+"cargo:cargo-audit" = "latest"
+"cargo:oha" = "latest"
+# Local Kubernetes for E2E and benchmark (ADR 0018). Pin exact versions after the first `mise install`.
+k3d = "latest"
+kubectl = "latest"
+helm = "latest"
+
+[tasks."services:up"]
+description = "Start local services (MariaDB) with Docker Compose (ADR 0022)"
+run = "docker compose up -d --wait"
+
+[tasks."services:down"]
+description = "Stop local services; data stays in the Docker volume"
+run = "docker compose down"
+
+[tasks.gates]
+description = "Rust quality gates (fmt, clippy, test, deny)"
+run = "./scripts/gates.sh"
+
+[tasks.init]
+description = "Build and start October RS"
+run = "./scripts/init.sh"
+
+[tasks.stop]
+description = "Stop October RS"
+run = "./scripts/stop.sh"
+
+[tasks.v4]
+description = "Start, stop or check the reference October v4: mise run v4 start|stop|status"
+run = "./scripts/v4.sh"
+
+[tasks."k8s:up"]
+description = "Create the local k3d cluster, registry, namespaces, MariaDB and secrets"
+run = "./scripts/k8s/cluster.sh up"
+
+[tasks."k8s:down"]
+description = "Delete the local cluster and registry (asks first)"
+run = "./scripts/k8s/cluster.sh down"
+
+[tasks."k8s:build"]
+description = "Build and push both images to the local k3d registry"
+run = "./scripts/k8s/build.sh all"
+
+[tasks."k8s:deploy"]
+description = "Deploy one edition with N pods: mise run k8s:deploy rust 3"
+run = "./scripts/k8s/deploy.sh"
+
+[tasks."k8s:seed"]
+description = "Reset and seed the demo data in MariaDB"
+run = "./scripts/k8s/seed.sh"
+
+[tasks.e2e]
+description = "E2E suite on k8s: both editions at 1, 2 and 3 pods"
+run = "./tests/e2e/run.sh"
+
+[tasks.bench]
+description = "Benchmark matrix on k8s and results page"
+run = "./benchmarks/run.sh"
+

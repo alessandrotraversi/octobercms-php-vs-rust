@@ -1,0 +1,66 @@
+# php/ — the PHP edition (reference October CMS v4)
+
+`php/october/` holds a local October CMS v4 install used as the reference system: fixtures are
+captured from it and the benchmark compares against it. It is October's licensed software and is
+**git-ignored; never commit it** (ADR 0002, ADR 0016). Our own code here is the twin plugin in
+`plugins/octoberrs/demo/` (ADR 0013).
+
+## Requirements
+
+- PHP and Composer from mise (ADR 0017): PHP is pinned in the root `mise.toml` (8.4; October v4 needs
+  8.2 or higher) and Composer is installed alongside it. Required extensions: PDO + pdo_sqlite, cURL,
+  OpenSSL, Mbstring, Zip, GD, SimpleXML — check with `php -m`.
+- A project license key: `OCTOBER_LICENSE_KEY` in the repository's `.env`
+
+```bash
+# from the repository root, once
+mise trust && mise install
+mise exec -- php -v && mise exec -- composer -V
+```
+
+mise builds PHP from source. If the build stops on a missing library, install the build dependency it
+names and run `mise install` again; do not install PHP with Homebrew.
+
+Source: https://docs.octobercms.com/4.x/setup/installation.html
+
+## Install
+
+Run from the repository root:
+
+```bash
+cd php
+mise exec -- composer create-project october/october october
+cd october
+mise exec -- php artisan october:install      # paste OCTOBER_LICENSE_KEY when asked; choose SQLite
+mise exec -- php artisan october:migrate
+```
+
+Then make sure `OCTOBER_V4_PATH` in `.env` is the absolute path of `php/october`.
+
+## Link the shared theme and the twin plugin
+
+```bash
+# from the repository root
+ln -s ../../../themes/demo php/october/themes/demo
+mkdir -p php/october/plugins/octoberrs
+ln -s ../../../plugins/octoberrs/demo php/october/plugins/octoberrs/demo   # once F06 exists
+```
+
+Activate `demo` as the front-end theme (backend → Settings → Front-end theme, or the theme command
+listed by `php artisan list theme`). If October does not follow symlinked themes, copy instead and
+record that here.
+
+Data: October keeps its own database (SQLite inside `php/october/storage/`). The twin plugin reads the
+shared demo tables from the October RS SQLite file (`OCTOBER_RS_DATABASE`) through a second database
+connection; the F06 spec fixes the details.
+
+## Run
+
+```bash
+./scripts/v4.sh start      # http://127.0.0.1:8081 (OCTOBER_V4_PORT)
+./scripts/v4.sh status
+./scripts/v4.sh stop
+```
+
+`php artisan serve` is for captures only. The benchmark runs October v4 behind nginx + PHP-FPM with
+OPcache, configured as described in ADR 0014.

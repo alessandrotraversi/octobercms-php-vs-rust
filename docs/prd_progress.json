@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "prd_path": "docs/PRD.md",
+  "generated_at": "2026-12-03T15:00:00Z",
+  "features": {
+    "F01": {
+      "name": "Project Foundation and Server",
+      "priority": 1,
+      "wave": 1,
+      "dependencies": [],
+      "status": "implemented",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": "docs/F01-project-foundation-and-server/eval-report-2026-12-03T19-00-00Z.md",
+      "started_at": "2026-12-03T17:30:00Z",
+      "updated_at": "2026-12-03T19:00:00Z",
+      "completed_at": null
+    },
+    "F02": {
+      "name": "Theme Loader",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F03": {
+      "name": "Template Translator",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F04": {
+      "name": "Page Routing",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F02"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F05": {
+      "name": "Page Rendering",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F02",
+        "F03",
+        "F04"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F06": {
+      "name": "Reference Twin Plugin for October v4",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F07": {
+      "name": "Components",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F01",
+        "F05",
+        "F06"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F08": {
+      "name": "AJAX Framework",
+      "priority": 1,
+      "wave": 6,
+      "dependencies": [
+        "F05",
+        "F06",
+        "F07"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F09": {
+      "name": "compat:check",
+      "priority": 1,
+      "wave": 6,
+      "dependencies": [
+        "F02",
+        "F03",
+        "F07"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F10": {
+      "name": "Demo Theme",
+      "priority": 1,
+      "wave": 7,
+      "dependencies": [
+        "F05",
+        "F07",
+        "F08"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T15:00:00Z",
+      "completed_at": null
+    },
+    "F11": {
+      "name": "Benchmark and Results Page",
+      "priority": 1,
+      "wave": 9,
+      "dependencies": [
+        "F06",
+        "F10",
+        "F12"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T18:00:00Z",
+      "completed_at": null
+    },
+    "F12": {
+      "name": "Local Kubernetes Environment",
+      "priority": 1,
+      "wave": 8,
+      "dependencies": [
+        "F01",
+        "F06",
+        "F10"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T18:00:00Z",
+      "completed_at": null
+    },
+    "F13": {
+      "name": "E2E Suite on Kubernetes",
+      "priority": 1,
+      "wave": 9,
+      "dependencies": [
+        "F08",
+        "F10",
+        "F12"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "updated_at": "2026-12-03T18:00:00Z",
+      "completed_at": null
+    }
+  }
+}

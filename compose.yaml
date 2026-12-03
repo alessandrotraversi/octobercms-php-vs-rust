@@ -1,0 +1,32 @@
+# Local services for native development and tests (ADR 0022). The E2E suite and the benchmark use
+# the k3d cluster instead (ADR 0018). Values come from the git-ignored .env (see .env.example).
+#
+#   docker compose up -d --wait     # or: mise run services:up
+#   docker compose down             # keeps data; add -v to delete it
+name: october-rs
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MARIADB_PORT:-3306}:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+      MARIADB_USER: ${MARIADB_USER:-october}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      MARIADB_DATABASE: october_rs
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mariadb-data:
