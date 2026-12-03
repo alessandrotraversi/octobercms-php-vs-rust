@@ -1,21 +1,27 @@
-//! The active theme for HTTP handlers, and its asset route (F02).
+//! The active theme and its router for HTTP handlers; the asset route (F02).
 
 use std::sync::{Arc, OnceLock};
 
 use laravel::http::File;
 use laravel::prelude::*;
 
+use crate::routing::Router;
 use crate::theme::{Theme, path::percent_decode};
 
-static ACTIVE: OnceLock<Arc<Theme>> = OnceLock::new();
+static ACTIVE: OnceLock<Arc<Router>> = OnceLock::new();
 
-/// Installs the theme opened at startup. Later calls are ignored.
-pub fn set_active(theme: Arc<Theme>) {
-    let _ = ACTIVE.set(theme);
+/// Installs the router (and its theme) built at startup. Later calls are ignored.
+pub fn set_active(router: Arc<Router>) {
+    let _ = ACTIVE.set(router);
 }
 
 /// The active theme, if `serve` installed one.
 pub fn active() -> Option<Arc<Theme>> {
+    ACTIVE.get().map(|router| Arc::clone(router.theme()))
+}
+
+/// The active router, if `serve` installed one.
+pub fn router() -> Option<Arc<Router>> {
     ACTIVE.get().cloned()
 }
 

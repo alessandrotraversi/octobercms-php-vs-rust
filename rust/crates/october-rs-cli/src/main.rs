@@ -52,6 +52,12 @@ fn load_theme(path: &Path) -> Result<(), String> {
         files.len(),
         errors.len()
     );
-    october_rs::framework::theme::set_active(Arc::new(theme));
+    let router = october_rs::routing::Router::new(Arc::new(theme));
+    let table = router.table();
+    for problem in october_rs::routing::problems(&table) {
+        eprintln!("october-rs: {problem}");
+    }
+    println!("october-rs: {} routes", table.routes.len());
+    october_rs::framework::theme::set_active(Arc::new(router));
     Ok(())
 }

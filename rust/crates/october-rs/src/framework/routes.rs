@@ -1,15 +1,11 @@
-//! HTTP routes. `GET /` is a placeholder until F05 renders the theme (F04 replaces it with the
-//! page router as fallback route, ADR 0007).
+//! HTTP routes: theme assets, and the page router as fallback route (ADR 0007).
 
 use laravel::prelude::*;
 
+/// What `/` answers while the theme has no pages (F01).
 pub const PLACEHOLDER_BODY: &str = "October RS is running";
 
-async fn home() -> &'static str {
-    PLACEHOLDER_BODY
-}
-
 pub fn web(route: &mut Router) {
-    route.get("/", home);
     route.get("/themes/{theme}/assets/{*path}", super::theme::asset);
+    route.fallback(super::pages::page);
 }

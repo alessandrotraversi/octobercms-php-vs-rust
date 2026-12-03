@@ -103,7 +103,7 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 - As a theme author, I want each page's `url` setting to become a route, including parameters like `/blog/:slug`, so that my site keeps its URLs
 - As a theme author, I want optional parameters, defaults and regular-expression constraints (`:page?1`, `:id|^[0-9]+$`) to behave as in October so that pagination and detail pages work
 - As a theme author, I want two pages with the same URL pattern to be reported when the theme loads so that I do not get the wrong page silently
-- As a theme author, I want a request that matches no page to render my theme's `404` page with status 404 so that visitors see my design
+- As a theme author, I want a request that matches no page to render my theme's 404 page (`url = "/404"`) with status 404 so that visitors see my design
 - As a project developer, I want `october-rs routes` to list every page, its pattern and its parameters so that routing can be checked without a browser
 
 ### F05. Page Rendering
@@ -251,7 +251,7 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 - 404 handling through the theme's `404` page.
 
 **Full Scope additions:**
-- Wildcard parameters (`:path*`) and trailing-slash handling options, if the parity spec confirms them.
+- Wildcard parameters (`:path*`, `:path?*`) — confirmed by the docs and implemented in F04; trailing slashes are ignored (UNVERIFIED, F06).
 
 **Capabilities:**
 - One catch-all route is registered with Laravel Rust; matching happens in the October RS router (ADR 0007), so pages added or changed at runtime need no rebuild.
@@ -262,7 +262,7 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 
 **Experience:**
 - `october-rs routes` prints a table: page file, URL pattern, parameters (name, optional, default, constraint), conflicts.
-- A request for an unmatched path renders `pages/404.htm` with status 404 if the theme has one; otherwise a plain "Page not found" with status 404.
+- A request for an unmatched path renders the theme's 404 page (the page whose `url` is `/404`, as October documents) with status 404 if the theme has one; otherwise a plain "Page not found" with status 404.
 
 ### F05. Page Rendering
 
@@ -607,7 +607,7 @@ graph TD
 ### F04. Page Routing
 - [ ] Each routing parity case (static, required, optional, default, regex) returns the expected page and parameter values
 - [ ] Two pages with the same pattern are reported at load with both files and lines, and appear as conflicts in `october-rs routes`
-- [ ] An unmatched path renders `pages/404.htm` with status 404; without that page, plain "Page not found" with status 404
+- [ ] An unmatched path renders the page whose `url` is `/404` with status 404; without that page, plain "Page not found" with status 404
 - [ ] `{{ 'blog/post'|page({ slug: 'hello' }) }}` produces `/blog/post/hello`; omitting `slug` produces the missing-parameter error
 - [ ] A new page file is routable on the next request without restart
 - [ ] Matching benchmark: under 20 µs per request with 1,000 pages

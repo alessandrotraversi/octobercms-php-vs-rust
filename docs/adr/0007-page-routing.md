@@ -43,4 +43,17 @@ router is configured in code at startup, and `|page` must generate URLs from pag
 
 ## Deferred
 
-Wildcard parameters (`:path*`) and trailing-slash policies until the parity spec confirms them.
+Trailing-slash policy beyond "ignored" until an October v4 capture confirms it.
+
+## Amendments
+
+- 2026-12-04 (F04): the route table is a precedence-ordered list with an index on the first static
+  segment (lowercased) plus a list of routes that start with a parameter; matching walks both in
+  precedence order. Measured 3.0 µs per match at 1,000 pages (release, 4-core container), so a trie
+  was not needed. The table is an `Arc<Table>` swapped under a `Mutex` (no `arc-swap` dependency).
+  It is checked against the page files every 250 ms; a request that finds no page lists the folder
+  again (at most every 100 ms) so a new page is routable on the next request. Precedence: segment by
+  segment, static < constrained parameter < parameter < optional < wildcard < optional wildcard,
+  then shorter pattern, then file name (UNVERIFIED against October, F06). Wildcards (`:p*`, `:p?*`)
+  are implemented as the docs describe. The 404 page is the page whose `url` is `/404`. Until F05
+  renders pages, a matched page answers with a plain-text summary (page, url, parameters).

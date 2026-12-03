@@ -55,3 +55,26 @@ pub async fn template_translate(
         }
     }
 }
+
+/// List every page, its URL pattern and parameters, then conflicts and routing errors.
+#[command("routes")]
+pub async fn routes(console: &mut Console) -> laravel::Result<u8> {
+    let theme = std::env::current_dir()
+        .map_err(|error| error.to_string())
+        .and_then(|dir| {
+            let config = crate::config::Config::load(&dir).map_err(|error| error.to_string())?;
+            crate::theme::Theme::open(&dir.join(&config.theme_path))
+                .map_err(|error| error.to_string())
+        });
+    match theme {
+        Ok(theme) => {
+            let router = crate::routing::Router::new(std::sync::Arc::new(theme));
+            console.line(crate::routing::describe(&router.table()).trim_end());
+            Ok(0)
+        }
+        Err(error) => {
+            console.error(error);
+            Ok(1)
+        }
+    }
+}

@@ -3,6 +3,7 @@
 
 mod application;
 mod commands;
+mod pages;
 mod routes;
 pub mod theme;
 

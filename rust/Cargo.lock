@@ -2502,6 +2502,7 @@ dependencies = [
  "laravel-rust",
  "minijinja",
  "proptest",
+ "regex",
  "serde",
  "serde_json",
  "tempfile",
