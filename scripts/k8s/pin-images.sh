@@ -2,7 +2,12 @@
 # Pulls each base image in deploy/images.env and appends its digest (@sha256:...), so every build and
 # deploy uses exactly the same bytes (F12). Run once on the benchmark machine, then commit the file.
 source "$(dirname "$0")/lib.sh"
-timeout 10 docker info >/dev/null 2>&1 || die "Docker does not answer; start Docker Desktop and try again"
+# macOS has no `timeout`: give `docker info` 10 s in the background.
+docker info >/dev/null 2>&1 &
+probe=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$probe" 2>/dev/null || break; sleep 1; done
+if kill -0 "$probe" 2>/dev/null; then kill "$probe" 2>/dev/null; die "Docker does not answer; start Docker Desktop and try again"; fi
+wait "$probe" || die "Docker is not running; start Docker Desktop and try again"
 
 file="$ROOT/deploy/images.env"
 tmp="$(mktemp)"
