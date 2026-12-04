@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Builds the images and pushes them to the local k3d registry only (F12, ADR 0018).
-#   scripts/k8s/build.sh php|rust|all
+#   scripts/k8s/build.sh php|rust|load|all   (load = the oha image for the benchmark, F11)
 # Tag: short commit hash (+ -dirty). The October v4 images contain October CMS (licensed) and must
 # never leave the local registry: any REGISTRY other than the k3d one is refused before building.
 source "$(dirname "$0")/lib.sh"
 
 what="${1:-}"
-case "$what" in php|rust|all) ;; *) die "usage: $0 php|rust|all" ;; esac
+case "$what" in php|rust|load|all) ;; *) die "usage: $0 php|rust|load|all" ;; esac
 if [ -n "${REGISTRY:-}" ] && [ "$REGISTRY" != "$REGISTRY_PUSH" ] && [ "$REGISTRY" != "$REGISTRY_IN_CLUSTER" ]; then
   die "refusing to push to ${REGISTRY}: images go only to the local k3d registry (${REGISTRY_IN_CLUSTER})"
 fi
@@ -37,4 +37,8 @@ fi
 if [ "$what" = rust ] || [ "$what" = all ]; then
   require_pinned RUST_IMAGE RUNTIME_IMAGE
   build october-rs rust/Dockerfile "" --build-arg "RUST_IMAGE=${RUST_IMAGE}" --build-arg "RUNTIME_IMAGE=${RUNTIME_IMAGE}"
+fi
+if [ "$what" = load ] || [ "$what" = all ]; then
+  require_pinned RUST_IMAGE RUNTIME_IMAGE
+  build octoberbench-oha benchmarks/oha.Dockerfile "" --build-arg "RUST_IMAGE=${RUST_IMAGE}" --build-arg "RUNTIME_IMAGE=${RUNTIME_IMAGE}"
 fi

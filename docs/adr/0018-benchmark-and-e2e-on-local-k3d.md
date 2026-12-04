@@ -105,3 +105,9 @@ as ours, and the October team reviews the setup before any public use.
 
 Prometheus/Grafana dashboards (metrics-server is enough for the PoC), NetworkPolicies and TLS on the
 ingress (not needed to compare runtimes), autoscaling experiments.
+
+## Amendments
+
+- 2026-12-04 (F11): Traefik is placed on the server node with a k3s `HelmChartConfig`
+  (`deploy/k8s/base/traefik-config.yaml`); the load generator is `oha` 1.17.0 in the local image
+  `octoberbench-oha`, one Job per run with `-w` and the edition's `--host`.

@@ -1,0 +1,48 @@
+# One benchmark run (F11, ADR 0018): oha on the server node, through Traefik with the edition's host
+# header. benchmarks/run.sh replaces the UPPER_CASE placeholders. Warm-up output is discarded; the
+# measured run prints oha's JSON on stdout. `-w` waits for in-flight requests at the deadline so
+# they are not counted as errors.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: JOB_NAME
+  namespace: octoberbench-load
+  labels:
+    app: oha
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: oha
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oha
+          image: IMAGE_OHA
+          command: ["sh", "-c"]
+          args:
+            - >-
+              oha -z WARMUP -c CONCURRENCY -w --no-tui --output-format quiet --host HOST "http://traefik.kube-system.svc.cluster.local/PAGE_PATH"
+              && oha -z DURATION -c CONCURRENCY -w --no-tui --output-format json --host HOST "http://traefik.kube-system.svc.cluster.local/PAGE_PATH"
+          resources:
+            requests:
+              cpu: "2"
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

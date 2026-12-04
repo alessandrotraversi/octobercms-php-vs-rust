@@ -1,0 +1,11 @@
+# k3s Traefik on the server node, with MariaDB and the load generator, so app nodes only run the
+# edition under test (ADR 0018). k3s applies HelmChartConfig to its bundled Traefik chart.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    nodeSelector:
+      node-role.kubernetes.io/control-plane: "true"

@@ -170,12 +170,12 @@
         "F10",
         "F12"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-03T18:00:00Z",
+      "started_at": "2026-12-04T22:00:00Z",
+      "updated_at": "2026-12-04T22:00:00Z",
       "completed_at": null
     },
     "F12": {

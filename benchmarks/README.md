@@ -1,0 +1,57 @@
+# Benchmark: October v4 and October RS on a local k3d cluster
+
+F11 (ADR 0018). Both editions serve the same theme (`themes/demo`) with the same data. One edition
+runs at a time with 1, 2 or 3 pods of 1 CPU and 1 GiB each; `oha` sends the load from the cluster's
+server node through the same Traefik ingress. Results are labeled "local k3d cluster on a Mac mini".
+Laravel's own "18x" figure is Laravel's and is never presented as ours.
+
+## Before the first run
+
+1. Docker Desktop with at least 8 CPUs and 12 GB (Settings → Resources); the reference machine uses 12 CPUs.
+2. `mise install` (tools from `mise.toml`).
+3. October v4 installed in `php/october/` (`php/README.md`, F06).
+4. `scripts/k8s/pin-images.sh` once if `deploy/images.env` has no digests.
+
+## Run
+
+```bash
+mise run k8s:up                 # cluster, registry, MariaDB, Secrets (idempotent)
+scripts/k8s/build.sh all        # app images and the oha image, tagged with the current commit
+benchmarks/run.sh --quick       # 2-minute smoke test; results in benchmarks/results/<date>-k3d-quick/
+mise run bench                  # full matrix, about 2.5 hours
+```
+
+Commit first: images are tagged with the commit (`-dirty` when the tree has changes), and the
+results record that tag. Keep the Mac awake and avoid other heavy work during the run.
+
+## What one run does
+
+For each edition (PHP, then Rust) and each pod count (1, 2, 3): `scripts/k8s/deploy.sh` scales the
+other edition to 0, reseeds the data and rolls out the pods; then for each page (`/`, `/blog`,
+`/blog/post/demo-post-01`, `/about`), concurrency (10, 50, 100) and repetition (3) a Job runs
+`oha -z 10s` (warm-up, discarded) and `oha -z 30s` (measured, JSON). `kubectl top` samples the
+edition's pods every 5 s during the measured window.
+
+Each run's record (`benchmarks/results/<date>-k3d/oha-<edition>-<n>p-<page>-c<c>-r<run>.json`) keeps
+oha's JSON, the samples and the checks: the other edition's pod count, each app pod's requests and
+limits, and the load generator's node.
+
+## Outputs
+
+- `benchmarks/results/<date>-k3d/summary.json`: medians per cell (req/s, p50, p99, CPU and memory
+  per pod) and scaling efficiency = req/s(n pods) ÷ (n × req/s(1 pod)).
+- `benchmarks/results/<date>-k3d.md`: machine, Docker VM, nodes and versions, image tags and
+  digests, `mise.toml` versions, the commands, and every cell.
+- `benchmarks/site/index.html`: the results page, generated from the records.
+
+A run is **invalid** and left out of every median when more than 0.1% of its requests fail (transport
+errors or non-2xx), its job fails, the other edition has pods, an app pod is not 1 CPU / 1 GiB with
+requests = limits, or the load generator is not on the server node. Invalid runs are listed in the
+Markdown.
+
+## Checks
+
+```bash
+python3 -I benchmarks/report.py benchmarks/results/<date>-k3d --check   # page and Markdown match the records
+python3 -I benchmarks/compare.py benchmarks/results/<a>-k3d benchmarks/results/<b>-k3d   # within 10%
+```

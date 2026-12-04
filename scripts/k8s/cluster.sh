@@ -36,6 +36,24 @@ secret() {
 secret_value() { kubectl -n "$1" get secret "$2" -o "jsonpath={.data.$3}" | base64 --decode; }
 app_key() { printf 'base64:%s' "$(openssl rand -base64 32)"; }
 
+# k3s installs Traefik with a Helm job and re-runs it after the HelmChartConfig: wait until every
+# Traefik pod is ready on the server node.
+traefik_on_server() {
+  local server deadline nodes ready
+  server="$(kubectl get nodes -l node-role.kubernetes.io/control-plane=true -o jsonpath='{.items[0].metadata.name}')"
+  deadline=$((SECONDS + ${FIRST_PULL_TIMEOUT%s}))
+  while (( SECONDS < deadline )); do
+    nodes="$(kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' 2>/dev/null | sort -u)"
+    ready="$(kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}{"\n"}{end}' 2>/dev/null | sort -u)"
+    if [ "$nodes" = "$server" ] && [ "$ready" = true ]; then
+      say "Traefik ready on ${server}"
+      return 0
+    fi
+    sleep 5
+  done
+  rollout_failed kube-system app.kubernetes.io/name=traefik
+}
+
 up() {
   sizing
   require_pinned MARIADB_IMAGE
@@ -60,6 +78,10 @@ up() {
 
   step "Namespaces"
   kubectl apply -f deploy/k8s/base/namespaces.yaml
+
+  step "Traefik on the server node"
+  kubectl apply -f deploy/k8s/base/traefik-config.yaml
+  traefik_on_server
 
   step "Secrets (generated with openssl rand, created in the cluster only)"
   secret "$NS_DB" mariadb <<<"root-password=$(openssl rand -hex 24)

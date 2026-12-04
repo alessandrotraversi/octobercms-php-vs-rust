@@ -73,5 +73,6 @@ render() {
   sed -e "s#IMAGE_MARIADB#${MARIADB_IMAGE}#g" \
       -e "s#IMAGE_RUST#${REGISTRY_IN_CLUSTER}/october-rs:${TAG:-none}#g" \
       -e "s#IMAGE_FPM#${REGISTRY_IN_CLUSTER}/october-v4-fpm:${TAG:-none}#g" \
-      -e "s#IMAGE_NGINX#${REGISTRY_IN_CLUSTER}/october-v4-nginx:${TAG:-none}#g"
+      -e "s#IMAGE_NGINX#${REGISTRY_IN_CLUSTER}/october-v4-nginx:${TAG:-none}#g" \
+      -e "s#IMAGE_OHA#${REGISTRY_IN_CLUSTER}/octoberbench-oha:${TAG:-none}#g"
 }
