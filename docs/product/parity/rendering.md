@@ -20,6 +20,9 @@ Source: docs · Expected: variables passed by keyword; partials see the parent's
 Source: docs · Expected: `.htm` as HTML, `.md` converted, `.txt` escaped; `{name}` replaced by the
 variables passed (escaping of variable values UNVERIFIED).
 
+OBSERVED (October v4.4.15, `tests/fixtures/rendering/about/`): Markdown content is printed without a
+trailing newline.
+
 ### PAR-RENDER-05 — `|page`, `|theme`, `|media`
 Source: docs · Expected: absolute URLs from the app URL; `|page` reuses current parameters;
 `|theme` → `<app>/themes/<theme>/<path>`; `|media` → `<app>/storage/app/media/<path>` (the media

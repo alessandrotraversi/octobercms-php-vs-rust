@@ -234,7 +234,7 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
                 .table()
                 .url(&name, &params, current)
                 .map_err(|error| fail(error.to_string()))?;
-            Ok(format!("{}{path}", s.settings.base_url))
+            Ok(absolute(&s.settings.base_url, &path))
         },
     );
     let s = Arc::clone(shared);
@@ -263,4 +263,14 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
             path.trim_start_matches('/')
         )
     });
+}
+
+/// `base` + `path`; the home page is the bare origin, without a trailing slash, as October v4
+/// prints it (OBSERVED, `tests/fixtures/rendering/home`).
+pub(crate) fn absolute(base: &str, path: &str) -> String {
+    if path == "/" && !base.is_empty() {
+        base.to_owned()
+    } else {
+        format!("{base}{path}")
+    }
 }

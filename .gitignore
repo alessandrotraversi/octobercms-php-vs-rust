@@ -27,3 +27,4 @@ private/
 # OS / editors
 .DS_Store
 *.log
+__pycache__/

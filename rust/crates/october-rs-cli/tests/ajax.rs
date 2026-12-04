@@ -207,7 +207,7 @@ fn contact_form_success_validation_and_csrf() {
     );
     assert_eq!(
         body,
-        r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":{},"ops":[{"op":"partial","name":"contact/result","html":"<p class=\"contact-result\">Thanks, Ann!</p>\n"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
+        r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":[],"ops":[{"op":"partial","name":"contact/result","html":"<p class=\"contact-result\">Thanks, Ann!</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
     );
     assert_eq!(site.messages(), 1);
 
@@ -244,7 +244,10 @@ fn handler_names_body_limit_and_production_messages() {
         );
     }
     let (status, _, body) = site.ajax("contactForm::onSend", "x=1", true);
-    assert_eq!(status, 404);
+    assert_eq!(
+        status, 400,
+        "unknown handler, as October v4 (fixtures ajax/unknown-handler)"
+    );
     assert!(
         !body.contains("onSend"),
         "production does not echo the handler: {body}"

@@ -161,8 +161,7 @@ fn expected_home(port: u16) -> String {
 <section><span>2</span></section>
 <a href=\"http://127.0.0.1:{port}/blog/hello%20world\">post</a>
 <img src=\"http://127.0.0.1:{port}/storage/app/media/photo.jpg\">
-<h1>Hello Ann</h1>
-<p>Note for &lt;Bob&gt;</p>a &lt; b&lt;script&gt;|<i>raw</i>|production
+<h1>Hello Ann</h1><p>Note for &lt;Bob&gt;</p>a &lt; b&lt;script&gt;|<i>raw</i>|production
 <aside><p>Home sidebar</p></aside>
 <script src=\"http://127.0.0.1:{port}/themes/demo/assets/js/app.js\"></script></body>
 </html>

@@ -1119,7 +1119,7 @@ mod tests {
         assert_eq!(response.status, 200);
         assert_eq!(
             response.to_json(),
-            r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":{},"ops":[{"op":"partial","name":"contact/result","html":"<p>Thanks, Ann!</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
+            r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":[],"ops":[{"op":"partial","name":"contact/result","html":"<p>Thanks, Ann!</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
         );
         assert_eq!(store.stored().len(), 1);
         assert_eq!(store.stored()[0].name, "Ann");
@@ -1198,7 +1198,10 @@ mod tests {
         ));
         assert_eq!(
             (response.status, response.message.as_deref()),
-            (404, Some("handler contactForm::onSend not found"))
+            (
+                400,
+                Some("AJAX handler 'contactForm::onSend' was not found.")
+            )
         );
         let response = block_on(engine.ajax(
             "/contact",
@@ -1207,7 +1210,7 @@ mod tests {
         ));
         assert_eq!(
             response.message.as_deref(),
-            Some("handler ghost::onSubmit not found")
+            Some("AJAX handler 'ghost::onSubmit' was not found.")
         );
         assert!(store.stored().is_empty());
     }
@@ -1247,7 +1250,7 @@ mod tests {
             block_on(engine.ajax("/", &ajax_request("contact::onSend", &[], &[]), &store));
         assert_eq!(
             (missing.status, missing.message.as_deref()),
-            (404, Some(GENERIC_ERROR))
+            (400, Some(GENERIC_ERROR))
         );
         let partial = ajax_request(
             "onSubmit",
@@ -1304,7 +1307,7 @@ mod tests {
                     minijinja::context! {}
                 )
                 .unwrap(),
-            "<h1>Hi</h1>\n|/x/y.css"
+            "<h1>Hi</h1>|/x/y.css"
         );
     }
 }

@@ -28,7 +28,8 @@ Source: ours (PRD F07) · Expected: 10 per page, newest first (`published_at des
 
 ### PAR-COMP-06 — `blogPost`
 Source: ours (PRD F07) · Expected: the post by slug; an unknown slug renders the theme's 404 page with
-status 404.
+status 404. OBSERVED (October v4.4.15, twin plugin): `tests/fixtures/components/blog-post*/`;
+list pages in `tests/fixtures/components/blog-list*/`.
 
 ### PAR-COMP-07 — `{% component "alias" prop=value %}`
 Source: docs · Expected: the markup sees the overridden property. Whether October re-runs the

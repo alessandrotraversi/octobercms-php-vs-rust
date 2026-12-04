@@ -1,0 +1,21 @@
+{
+  "__ajax": {
+    "ok": true,
+    "severity": "info",
+    "message": null,
+    "invalid": [],
+    "ops": [
+      {
+        "op": "partial",
+        "name": "contact/result",
+        "html": "<div class=\"contact-result\" role=\"status\">\n    <h2>Thank you, Ann Lee.</h2>\n    <p>We read every message the same day and reply within two working days.</p>\n</div>"
+      },
+      {
+        "op": "flash",
+        "level": "success",
+        "text": "Thanks, your message was sent."
+      }
+    ],
+    "redirect": null
+  }
+}

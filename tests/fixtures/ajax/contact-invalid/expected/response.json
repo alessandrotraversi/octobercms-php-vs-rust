@@ -1,0 +1,14 @@
+{
+  "__ajax": {
+    "ok": false,
+    "severity": "error",
+    "message": "The message field is required.",
+    "invalid": {
+      "message": [
+        "The message field is required."
+      ]
+    },
+    "ops": [],
+    "redirect": null
+  }
+}

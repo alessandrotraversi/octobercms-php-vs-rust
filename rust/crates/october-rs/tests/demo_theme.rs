@@ -80,7 +80,7 @@ fn every_page_renders_with_its_status() {
     }
     let home = block_on(engine.reply("/", &store)).body;
     assert!(
-        home.contains("<a href=\"https://brook-street.test/\" aria-current=\"page\">Home</a>"),
+        home.contains("<a href=\"https://brook-street.test\" aria-current=\"page\">Home</a>"),
         "{home}"
     );
     assert!(

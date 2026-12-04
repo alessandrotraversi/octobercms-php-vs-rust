@@ -71,9 +71,13 @@ impl Engine {
                 }),
         };
         let Some(instance) = instance else {
+            // Status and wording as October v4 (OBSERVED, fixtures ajax/unknown-handler).
             return AjaxResponse::error(
-                404,
-                self.public(format!("handler {} not found", handler.display())),
+                400,
+                self.public(format!(
+                    "AJAX handler '{}' was not found.",
+                    handler.display()
+                )),
             );
         };
         let ctx = HandlerContext {

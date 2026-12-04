@@ -38,14 +38,19 @@ wildcard: `/blog/:slug?*`.
 
 ### PAR-ROUTING-08 — 404 page
 Source: docs ("a page with the URL `/404`") · Expected: an unmatched request renders that page;
-status 404 (status UNVERIFIED, F06).
+status 404. OBSERVED (October v4.4.15): `tests/fixtures/routing/not-found/`,
+`tests/fixtures/components/blog-post-missing/`.
 
 ### PAR-ROUTING-09 — `|page`
 Source: docs · Input: `{{ 'post'|page({ post_id: 10 }) }}` with `url = "/blog/post/:post_id"`
 Expected: the URL with `10`; parameters of the current page are reused unless `false` is passed;
-the docs examples are absolute URLs (F05 prefixes `APP_URL`). Missing required parameter: not
+the docs examples are absolute URLs (F05 prefixes `APP_URL`). OBSERVED (October v4.4.15,
+`tests/fixtures/rendering/home/`, `components/blog-list*/`): the home page is the bare origin with no
+trailing slash; a current parameter that came from its default (`/blog` for `/blog/:page?1`) is not
+carried over, a value from the URL is (`/blog/2`). Missing required parameter: not
 documented; October RS reports an error naming the page and the parameter (UNVERIFIED).
 
 ### PAR-ROUTING-10 — precedence and trailing slashes
 Source: UNVERIFIED (not documented). October RS: static before parameters, see ADR 0007 amendment;
-trailing and repeated slashes are ignored. To capture in F06.
+trailing and repeated slashes are ignored. Trailing slash OBSERVED (October v4.4.15):
+`/about/` renders `/about` with 200 (`tests/fixtures/routing/trailing-slash/`). Precedence still UNVERIFIED.

@@ -1,0 +1,10 @@
+{
+  "__ajax": {
+    "ok": false,
+    "severity": "error",
+    "message": "AJAX handler 'contactForm::onSend' was not found.",
+    "invalid": [],
+    "ops": [],
+    "redirect": null
+  }
+}

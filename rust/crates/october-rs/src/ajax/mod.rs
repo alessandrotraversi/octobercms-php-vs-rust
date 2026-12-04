@@ -205,30 +205,25 @@ impl AjaxResponse {
         }
     }
 
-    /// Validation errors: 422, the first message (Laravel's summary) and every field's messages.
+    /// Validation errors: 422, the first message and every field's messages. October v4 puts only
+    /// the first message in `message` (OBSERVED, fixtures ajax/contact-invalid-all).
     pub fn invalid(invalid: Invalid) -> AjaxResponse {
-        let count: usize = invalid.iter().map(|(_, messages)| messages.len()).sum();
-        let first = invalid
+        let message = invalid
             .iter()
             .flat_map(|(_, messages)| messages.first())
             .next()
             .cloned()
             .unwrap_or_default();
-        let message = match count {
-            0 | 1 => first,
-            n => format!(
-                "{first} (and {} more error{})",
-                n - 1,
-                if n == 2 { "" } else { "s" }
-            ),
-        };
         AjaxResponse {
             invalid,
             ..AjaxResponse::error(422, message)
         }
     }
 
+    /// A partial update. October v4 sends the partial without its trailing newline (OBSERVED,
+    /// fixtures ajax/contact-valid).
     pub fn partial(&mut self, name: &str, html: String) {
+        let html = html.trim_end();
         self.ops
             .push(json!({ "op": "partial", "name": name, "html": html }));
     }
@@ -245,11 +240,17 @@ impl AjaxResponse {
 
     /// The JSON body as a value.
     pub fn to_value(&self) -> Json {
-        let invalid: Map<String, Json> = self
-            .invalid
-            .iter()
-            .map(|(field, messages)| (field.clone(), json!(messages)))
-            .collect();
+        // No field errors is an empty list, as PHP encodes an empty array (OBSERVED, October v4).
+        let invalid = if self.invalid.is_empty() {
+            json!([])
+        } else {
+            Json::Object(
+                self.invalid
+                    .iter()
+                    .map(|(field, messages)| (field.clone(), json!(messages)))
+                    .collect::<Map<String, Json>>(),
+            )
+        };
         let mut body = self.data.clone();
         body.insert(
             "__ajax".to_owned(),
@@ -351,7 +352,7 @@ mod tests {
         ok.flash("success", "Thanks, your message was sent.");
         assert_eq!(
             ok.to_json(),
-            r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":{},"ops":[{"op":"partial","name":"contact/result","html":"<p>Thanks</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
+            r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":[],"ops":[{"op":"partial","name":"contact/result","html":"<p>Thanks</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
         );
         let invalid = AjaxResponse::invalid(vec![(
             "message".to_owned(),
@@ -367,7 +368,7 @@ mod tests {
             ("email".to_owned(), vec!["b".to_owned()]),
             ("message".to_owned(), vec!["c".to_owned()]),
         ]);
-        assert_eq!(several.message.as_deref(), Some("a (and 2 more errors)"));
+        assert_eq!(several.message.as_deref(), Some("a"));
         assert!(
             several
                 .to_json()

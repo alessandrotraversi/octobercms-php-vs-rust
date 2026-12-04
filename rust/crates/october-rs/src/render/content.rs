@@ -34,6 +34,9 @@ pub fn render(text: &str, format: Format, vars: &BTreeMap<String, String>) -> St
             let source = substitute(text, vars, true);
             let mut html = String::with_capacity(source.len() + source.len() / 4);
             pulldown_cmark::html::push_html(&mut html, pulldown_cmark::Parser::new(&source));
+            // October v4 prints Markdown content without a trailing newline (OBSERVED,
+            // fixtures rendering/about).
+            html.truncate(html.trim_end_matches('\n').len());
             html
         }
         Format::Text => escape_html(&substitute(text, vars, false)),
@@ -107,7 +110,7 @@ mod tests {
                 Format::Markdown,
                 &vars(&[("name", "Ann")])
             ),
-            "<h1>Hi Ann</h1>\n<p><em>a</em></p>\n"
+            "<h1>Hi Ann</h1>\n<p><em>a</em></p>"
         );
         assert_eq!(
             render("a < b & c", Format::Text, &vars(&[])),

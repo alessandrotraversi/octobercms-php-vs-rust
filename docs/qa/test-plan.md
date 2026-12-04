@@ -25,6 +25,14 @@ Adding one needs a line here with the reason.
 | N2 | Replace the origin `http://127.0.0.1:<port>` in absolute URLs with `{{origin}}` | The two editions run on different ports |
 | N3 | Compare the `{% framework %}` and `{% styles %}`/`{% scripts %}` output by the asset names, not by the full URL | October serves its AJAX framework from its own module path; October RS serves Larajax from `/october-rs/larajax/` (ADR 0010) |
 | N4 | AJAX JSON compared as parsed JSON, key order ignored | JSON key order carries no meaning |
+| N5 | Ignore the HTTP reason phrase (`422 Unprocessable Content` vs `Unprocessable Entity`) | It comes from the web server, not from October |
+
+## Running the comparison
+
+`python3 scripts/golden-check.py` replays every case against October RS (`./scripts/init.sh`) and
+prints SAME, DIFF or DIVERGES. A case with `divergence.md` is a deliberate, documented difference.
+First run, 2026-12-04: 13 of 14 cases match October v4.4.15 after N1–N5; `ajax/no-csrf` diverges on
+purpose (October RS keeps its CSRF check).
 
 ## Cases
 

@@ -247,13 +247,17 @@ impl Table {
             .ok_or_else(|| UrlError::UnknownPage {
                 page: name.to_owned(),
             })?;
-        let from_current = |key: &str| {
-            current.and_then(|values| {
-                values
-                    .iter()
-                    .find(|(k, _)| k == key)
-                    .and_then(|(_, v)| v.clone())
-            })
+        // A current value equal to the parameter's default came from the default, not from the
+        // URL, and October v4 does not carry it over (OBSERVED, fixtures components/blog-list).
+        let from_current = |param: &pattern::Param| {
+            current
+                .and_then(|values| {
+                    values
+                        .iter()
+                        .find(|(k, _)| *k == param.name)
+                        .and_then(|(_, v)| v.clone())
+                })
+                .filter(|value| param.default.as_deref() != Some(value.as_str()))
         };
         let mut parts: Vec<Option<String>> = Vec::with_capacity(route.pattern.segments.len());
         for segment in &route.pattern.segments {
@@ -263,7 +267,7 @@ impl Table {
                     let value = params
                         .get(&param.name)
                         .cloned()
-                        .or_else(|| from_current(&param.name));
+                        .or_else(|| from_current(param));
                     match value {
                         Some(value) => parts.push(Some(encode(&value, param.wildcard))),
                         None if param.optional => parts.push(None),

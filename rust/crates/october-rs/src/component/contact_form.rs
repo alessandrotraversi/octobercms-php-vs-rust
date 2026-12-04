@@ -14,14 +14,15 @@ pub struct ContactForm;
 pub const SENT: &str = "Thanks, your message was sent.";
 pub const NOT_SENT: &str = "Your message could not be sent. Please try again.";
 
-/// Laravel's `email` rule, simplified: one `@`, a local part, a dotted domain, no spaces.
+/// Laravel's `email` rule, simplified: one `@`, a local part, a domain, no spaces. A domain without
+/// a dot (`a@b`) is valid, as on October v4 (OBSERVED, fixtures ajax/contact-invalid-all).
 fn looks_like_email(value: &str) -> bool {
     let Some((local, domain)) = value.split_once('@') else {
         return false;
     };
     !local.is_empty()
         && !domain.contains('@')
-        && domain.contains('.')
+        && !domain.is_empty()
         && !domain.starts_with('.')
         && !domain.ends_with('.')
         && !value.chars().any(char::is_whitespace)
@@ -164,9 +165,13 @@ mod tests {
                 ),
             ]
         );
-        for bad in ["a@b", "a b@c.d", "@c.d", "a@.c", "a@c.", "a@b@c.d"] {
+        for bad in ["a b@c.d", "@c.d", "a@.c", "a@c.", "a@b@c.d", "a@"] {
             assert!(!looks_like_email(bad), "{bad}");
         }
+        assert!(
+            looks_like_email("a@b"),
+            "a dotless domain passes, as on October v4"
+        );
         assert_eq!(
             validate(&fields("A", "a@b.co", &"m".repeat(2001))).0[0].1[0],
             "The message field must not be greater than 2000 characters."
