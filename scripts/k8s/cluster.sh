@@ -8,6 +8,9 @@ source "$(dirname "$0")/lib.sh"
 
 MIN_CPUS=8
 MIN_MEM_BYTES=$((11 * 1024 * 1024 * 1024))   # Docker Desktop at 12 GB reports about 11.7 GiB
+# A new cluster pulls the k3s system images and MariaDB inside its nodes (their containerd does not
+# share the host's Docker images): on a slow link that takes minutes, far beyond ROLLOUT_TIMEOUT.
+FIRST_PULL_TIMEOUT=900s
 
 sizing() {
   local cpus mem
@@ -51,6 +54,9 @@ up() {
   fi
   kubectl config use-context "k3d-${CLUSTER}" >/dev/null
   kubectl get nodes -o wide
+  say "waiting for the k3s storage provisioner and DNS (first start pulls their images)"
+  kubectl -n kube-system wait --for=condition=available deploy/local-path-provisioner deploy/coredns \
+    --timeout="$FIRST_PULL_TIMEOUT"
 
   step "Namespaces"
   kubectl apply -f deploy/k8s/base/namespaces.yaml
@@ -71,7 +77,7 @@ DATABASE_URL=mysql://${db_user}:${db_password}@mariadb.${NS_DB}.svc.cluster.loca
 
   step "MariaDB"
   kubectl kustomize deploy/k8s/base/db | render | kubectl apply -f -
-  kubectl -n "$NS_DB" rollout status statefulset/mariadb --timeout="$ROLLOUT_TIMEOUT" || rollout_failed "$NS_DB" app=mariadb
+  kubectl -n "$NS_DB" rollout status statefulset/mariadb --timeout="$FIRST_PULL_TIMEOUT" || rollout_failed "$NS_DB" app=mariadb
   status
 }
 
