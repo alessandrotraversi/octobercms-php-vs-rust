@@ -1,0 +1,39 @@
+# Migrates october_v4 and seeds the demo tables with the twin plugin (ADR 0019). Applied by
+# scripts/k8s/seed.sh, which replaces IMAGE_FPM. APP_ENV=local here only so that migrations run
+# without an interactive production prompt.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: october-v4-seed
+  namespace: octoberbench-php
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: IMAGE_FPM
+          command: ["sh", "-c", "php artisan october:migrate && php artisan octoberrs:demo-seed"]
+          envFrom:
+            - configMapRef:
+                name: october-v4
+            - secretRef:
+                name: october-v4
+          env:
+            - name: APP_ENV
+              value: local
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

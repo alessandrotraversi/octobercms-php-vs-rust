@@ -1,0 +1,18 @@
+# Context for php/Dockerfile (repository root). Only what the image needs; never credentials or data.
+**
+!php/october/**
+!php/plugins/**
+!php/docker/**
+!themes/demo/**
+php/october/auth.json
+php/october/.env
+php/october/storage/*.sqlite
+php/october/storage/database.sqlite
+php/october/storage/temp/**
+php/october/storage/logs/**
+php/october/storage/framework/cache/**
+php/october/storage/framework/sessions/**
+php/october/storage/framework/views/**
+php/october/storage/cms/**
+php/october/themes/october-demo/**
+**/node_modules/**

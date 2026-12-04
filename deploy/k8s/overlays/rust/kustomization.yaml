@@ -1,0 +1,5 @@
+# The rust edition as deployed by scripts/k8s/deploy.sh rust <0-3>.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/rust

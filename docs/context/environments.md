@@ -60,10 +60,12 @@ MariaDB 11.8 on `127.0.0.1:3306`, databases `october_rs`, `october_v4`, `october
 
 | Action | Command |
 | --- | --- |
+| Pin base images (once, then commit `deploy/images.env`) | `scripts/k8s/pin-images.sh` |
 | Create cluster | `mise run k8s:up` |
 | Build images | `mise run k8s:build` |
 | Deploy | `mise run k8s:deploy rust 3` (other edition goes to 0) |
 | Reseed | `mise run k8s:seed` |
+| Verify F12 (writes `.pids/k8s-verify.txt`) | `scripts/k8s/verify.sh` |
 | E2E | `mise run e2e` |
 | Benchmark | `mise run bench` |
 | Delete | `mise run k8s:down` (asks first) |

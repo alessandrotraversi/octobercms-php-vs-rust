@@ -1,0 +1,6 @@
+# Cluster-wide resources applied by scripts/k8s/cluster.sh (namespaces, MariaDB).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - db

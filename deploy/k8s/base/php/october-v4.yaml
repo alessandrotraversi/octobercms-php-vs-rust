@@ -1,0 +1,153 @@
+# October v4 with the twin plugin (ADR 0018, ADR 0020): php-fpm + nginx sidecar, 1 CPU / 1 GiB per
+# pod in total. Replicas are set by scripts/k8s/deploy.sh; IMAGE_FPM and IMAGE_NGINX are replaced by
+# the images built by scripts/k8s/build.sh. APP_KEY, DB_USERNAME and DB_PASSWORD come from the
+# `october-v4` Secret that scripts/k8s/cluster.sh creates in the cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: october-v4
+  namespace: octoberbench-php
+data:
+  APP_URL: http://php.octoberbench.localhost
+  APP_ENV: production
+  APP_DEBUG: "false"
+  ACTIVE_THEME: demo
+  CMS_ROUTE_CACHE: "true"
+  CMS_ASSET_CACHE: "true"
+  DB_CONNECTION: mysql
+  DB_HOST: mariadb.octoberbench-db.svc.cluster.local
+  DB_PORT: "3306"
+  DB_DATABASE: october_v4
+  SESSION_DRIVER: database
+  CACHE_STORE: file
+  QUEUE_CONNECTION: sync
+  LOG_CHANNEL: stderr
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: october-v4
+  namespace: octoberbench-php
+  labels:
+    app: october-v4
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: october-v4
+  template:
+    metadata:
+      labels:
+        app: october-v4
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        octoberbench/role: app
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: october-v4
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: php-fpm
+          image: IMAGE_FPM
+          envFrom:
+            - configMapRef:
+                name: october-v4
+            - secretRef:
+                name: october-v4
+          resources:
+            requests:
+              cpu: 900m
+              memory: 896Mi
+            limits:
+              cpu: 900m
+              memory: 896Mi
+          livenessProbe:
+            tcpSocket:
+              port: 9000
+            periodSeconds: 10
+          securityContext:
+            runAsUser: 33
+            runAsGroup: 33
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        - name: nginx
+          image: IMAGE_NGINX
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: php.octoberbench.localhost
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: php.octoberbench.localhost
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /nginx-health
+              port: http
+            periodSeconds: 10
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: october-v4
+  namespace: octoberbench-php
+spec:
+  selector:
+    app: october-v4
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: october-v4
+  namespace: octoberbench-php
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: php.octoberbench.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: october-v4
+                port:
+                  name: http

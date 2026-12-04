@@ -1,0 +1,20 @@
+# Namespaces of the benchmark cluster (ADR 0018).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: octoberbench-db
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: octoberbench-php
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: octoberbench-rust
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: octoberbench-load

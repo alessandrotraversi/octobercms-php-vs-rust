@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: octoberbench-db
+resources:
+  - mariadb.yaml
+configMapGenerator:
+  - name: mariadb-init
+    files:
+      - init/01-databases.sql
+generatorOptions:
+  disableNameSuffixHash: true

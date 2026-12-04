@@ -1,0 +1,6 @@
+# Context for rust/Dockerfile (repository root).
+**
+!rust/**
+!shared/**
+!themes/demo/**
+rust/target/**

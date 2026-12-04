@@ -1,0 +1,34 @@
+# Migrates and seeds october_rs (ADR 0019). Applied by scripts/k8s/seed.sh, which replaces IMAGE_RUST.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: october-rs-seed
+  namespace: octoberbench-rust
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed
+          image: IMAGE_RUST
+          command: ["sh", "-c", "october-rs migrate --force && october-rs db:seed --force"]
+          envFrom:
+            - configMapRef:
+                name: october-rs
+            - secretRef:
+                name: october-rs
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

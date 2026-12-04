@@ -187,12 +187,12 @@
         "F06",
         "F10"
       ],
-      "status": "pending",
+      "status": "in_progress",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-03T18:00:00Z",
+      "started_at": "2026-12-04T23:30:00Z",
+      "updated_at": "2026-12-04T23:30:00Z",
       "completed_at": null
     },
     "F13": {
