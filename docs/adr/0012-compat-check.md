@@ -40,3 +40,16 @@ page. It also runs on themes we do not trust, including the official demo theme 
 ## Deferred
 
 Checking `theme.yaml`, assets, and plugin dependencies declared by a theme.
+
+## Amendments
+
+- 2026-12-04 (F09): implemented as `october_rs::compat`. Sources: the theme scan (parse, encoding and
+  size errors), code sections, translator diagnostics, `component::instantiate` (unknown components,
+  invalid written values), and the route table (conflicts and invalid URLs, reported as `unsupported`
+  because October's own precedence is not verified). Supported findings list routed pages, available
+  components and content files. Unknown filters come from the translator, which checks every `|name`
+  against `template::filters::KNOWN`; a render test proves each listed filter is registered, so the
+  list cannot drift from what pages can use. Arrow functions (`=>`) are reported too. Twig's
+  `replace` and `slice` are registered with Twig's meaning, and `keys`, `merge`, `nl2br`,
+  `striptags`, `url_encode`, `json_encode`, `number_format`, October's `md` and `app` were added.
+  Rewritten constructs read "works on October RS (translated automatically)".

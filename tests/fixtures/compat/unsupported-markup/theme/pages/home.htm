@@ -1,0 +1,8 @@
+url = "/"
+==
+{% spaceless %}
+<p>{{ name ?? "guest" }}</p>
+{% endspaceless %}
+<p>{{ price|money }}</p>
+<p>{{ active ? "on" : "off" }}</p>
+{% for n in 1..3 %}{{ n }}{% endfor %}

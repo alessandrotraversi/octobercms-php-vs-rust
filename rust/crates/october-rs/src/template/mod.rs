@@ -7,6 +7,7 @@
 
 pub mod date;
 mod expr;
+pub mod filters;
 mod lexer;
 mod translate;
 pub mod twig;

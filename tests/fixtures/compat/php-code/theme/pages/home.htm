@@ -1,0 +1,12 @@
+url = "/"
+title = "Home"
+==
+<?php
+function onStart()
+{
+    $this['greeting'] = 'Hello';
+}
+function onEnd() {}
+?>
+==
+<h1>{{ greeting }}</h1>

@@ -1,0 +1,51 @@
+[
+  {
+    "file": "layouts/default.htm",
+    "line": 5,
+    "construct": "styles",
+    "status": "supported-with-rewrite",
+    "reason": "`{% styles %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "layouts/default.htm",
+    "line": 6,
+    "construct": "page",
+    "status": "supported-with-rewrite",
+    "reason": "`{% page %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "layouts/default.htm",
+    "line": 6,
+    "construct": "scripts",
+    "status": "supported-with-rewrite",
+    "reason": "`{% scripts %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 6,
+    "construct": "partial",
+    "status": "supported-with-rewrite",
+    "reason": "`{% partial %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 7,
+    "construct": "content",
+    "status": "supported-with-rewrite",
+    "reason": "`{% content %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "content/intro.md",
+    "line": 1,
+    "construct": "content",
+    "status": "supported",
+    "reason": "content file, converted from Markdown"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/`"
+  }
+]

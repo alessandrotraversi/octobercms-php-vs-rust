@@ -1,0 +1,44 @@
+[
+  {
+    "file": "pages/bad.htm",
+    "line": 4,
+    "construct": "component",
+    "status": "unsupported",
+    "reason": "postsPerPage must be an integer from 1 to 50, found `100`. The page fails to load until the value is fixed."
+  },
+  {
+    "file": "pages/blog.htm",
+    "line": 7,
+    "construct": "component",
+    "status": "unsupported",
+    "reason": "unknown component `blogArchive` (available: blogPosts, blogPost, contactForm). Components from October plugins do not run on October RS yet; the page fails where it uses this component."
+  },
+  {
+    "file": "pages/blog.htm",
+    "line": 9,
+    "construct": "component",
+    "status": "supported-with-rewrite",
+    "reason": "`{% component %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "pages/bad.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/bad`"
+  },
+  {
+    "file": "pages/blog.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/blog/:page?1`"
+  },
+  {
+    "file": "pages/blog.htm",
+    "line": 3,
+    "construct": "component",
+    "status": "supported",
+    "reason": "component `blogPosts` (alias `posts`) is available"
+  }
+]

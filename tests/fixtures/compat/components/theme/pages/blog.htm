@@ -1,0 +1,9 @@
+url = "/blog/:page?1"
+
+[blogPosts posts]
+postsPerPage = 10
+pageNumber = "{{ :page }}"
+
+[blogArchive]
+==
+{% component "posts" %}

@@ -78,3 +78,39 @@ pub async fn routes(console: &mut Console) -> laravel::Result<u8> {
         }
     }
 }
+
+/// List what in a theme will not run on October RS (read-only). Exit code 0: nothing unsupported;
+/// 2: something unsupported (or rewritten, with `--strict`); 1: the check could not run.
+#[command("compat:check")]
+pub async fn compat_check(
+    /// The theme folder, such as themes/demo.
+    theme: String,
+    /// Output format: text or json.
+    #[arg(long, default_value = "text")]
+    format: String,
+    /// Also fail (exit code 2) when constructs had to be rewritten.
+    #[arg(long)]
+    strict: bool,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    if format != "text" && format != "json" {
+        console.error(format!("unknown format `{format}` (use text or json)"));
+        return Ok(1);
+    }
+    let registry = crate::component::Registry::builtin();
+    match crate::compat::check(std::path::Path::new(&theme), &registry) {
+        Ok(report) => {
+            let output = if format == "json" {
+                report.to_json()
+            } else {
+                report.to_text()
+            };
+            console.line(output.trim_end());
+            Ok(report.exit_code(strict))
+        }
+        Err(error) => {
+            console.error(error);
+            Ok(1)
+        }
+    }
+}

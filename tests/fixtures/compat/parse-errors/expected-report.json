@@ -1,0 +1,23 @@
+[
+  {
+    "file": "pages/broken.htm",
+    "line": 2,
+    "construct": "settings",
+    "status": "unsupported",
+    "reason": "expected `key = value` or `[section]`, found `title broken`. October RS cannot read this file, so nothing that uses it will render."
+  },
+  {
+    "file": "pages/ok.htm",
+    "line": 3,
+    "construct": "put",
+    "status": "supported-with-rewrite",
+    "reason": "`{% put %}` works on October RS (translated automatically)"
+  },
+  {
+    "file": "pages/ok.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/ok`"
+  }
+]

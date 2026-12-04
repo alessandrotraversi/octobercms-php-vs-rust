@@ -20,7 +20,7 @@ pub struct Tok {
     pub range: Range<usize>,
 }
 
-const TWO_CHAR: [&str; 9] = ["==", "!=", "<=", ">=", "??", "?:", "..", "**", "//"];
+const TWO_CHAR: [&str; 10] = ["==", "!=", "<=", ">=", "??", "?:", "..", "**", "//", "=>"];
 
 /// End (exclusive) of the string literal that starts at `start`; the input length if unterminated.
 pub fn string_end(bytes: &[u8], start: usize) -> usize {
@@ -138,6 +138,16 @@ pub fn rewrite(source: &str) -> (String, Vec<Note>) {
                     format!("the `{text} with` operator is not translated"),
                 ))
             }
+            Kind::Name
+                if prev == Some("|")
+                    && !text.starts_with("__")
+                    && !super::filters::is_known(text) =>
+            {
+                Some(unsupported(
+                    "filter",
+                    format!("the `|{text}` filter is not available on October RS"),
+                ))
+            }
             Kind::Name if text == "matches" && prev.is_some() => Some(unsupported(
                 "operator",
                 "the `matches` operator is not translated".to_owned(),
@@ -158,6 +168,10 @@ pub fn rewrite(source: &str) -> (String, Vec<Note>) {
                 ".." => Some(unsupported(
                     "operator",
                     "the range operator `..` is not translated".to_owned(),
+                )),
+                "=>" => Some(unsupported(
+                    "arrow-function",
+                    "arrow functions (`x => …`) are not translated".to_owned(),
                 )),
                 _ => None,
             },
@@ -342,6 +356,18 @@ mod tests {
             "names starting with `__` are reserved for October RS"
         );
         assert!(constructs("'Hi #{name}'").is_empty());
+        assert_eq!(
+            constructs("x|nope")[0],
+            "the `|nope` filter is not available on October RS"
+        );
+        assert!(constructs("x|upper|date('Y')|raw").is_empty());
+        assert_eq!(
+            constructs("xs|map(x => x * 2)"),
+            vec![
+                "the `|map` filter is not available on October RS",
+                "arrow functions (`x => …`) are not translated",
+            ]
+        );
         assert!(constructs("__SELF__.posts").is_empty());
     }
 

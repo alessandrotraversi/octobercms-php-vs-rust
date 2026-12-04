@@ -1,0 +1,23 @@
+[
+  {
+    "file": "pages/b.htm",
+    "line": 2,
+    "construct": "route-conflict",
+    "status": "unsupported",
+    "reason": "`/Blog/:name` matches the same addresses as `/blog/:slug` in pages/a.htm:1; October RS always uses pages/a.htm. Give one of the pages a different URL."
+  },
+  {
+    "file": "pages/c.htm",
+    "line": 1,
+    "construct": "url",
+    "status": "unsupported",
+    "reason": "invalid url `blog`: a page URL must start with `/`. The page cannot be reached."
+  },
+  {
+    "file": "pages/a.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/blog/:slug`"
+  }
+]

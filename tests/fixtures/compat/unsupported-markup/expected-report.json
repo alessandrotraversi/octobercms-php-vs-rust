@@ -1,0 +1,51 @@
+[
+  {
+    "file": "pages/home.htm",
+    "line": 3,
+    "construct": "spaceless",
+    "status": "unsupported",
+    "reason": "`{% spaceless %}` is not translated"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 4,
+    "construct": "operator",
+    "status": "unsupported",
+    "reason": "the null-coalescing operator `??` is not translated"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 5,
+    "construct": "endspaceless",
+    "status": "unsupported",
+    "reason": "`{% spaceless %}` is not translated"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 6,
+    "construct": "filter",
+    "status": "unsupported",
+    "reason": "the `|money` filter is not available on October RS"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 7,
+    "construct": "operator",
+    "status": "unsupported",
+    "reason": "the ternary operator `? :` is not translated"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 8,
+    "construct": "operator",
+    "status": "unsupported",
+    "reason": "the range operator `..` is not translated"
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/`"
+  }
+]

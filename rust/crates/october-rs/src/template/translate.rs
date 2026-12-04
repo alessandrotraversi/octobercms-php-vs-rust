@@ -203,7 +203,7 @@ impl Pass<'_> {
                 token.span.start,
                 construct,
                 Status::SupportedWithRewrite,
-                format!("`{{% {construct} %}}` is translated to MiniJinja"),
+                format!("`{{% {construct} %}}` works on October RS (translated automatically)"),
             );
         }
     }

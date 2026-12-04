@@ -1,0 +1,16 @@
+[
+  {
+    "file": "pages/home.htm",
+    "line": 4,
+    "construct": "php-code",
+    "status": "unsupported",
+    "reason": "PHP code section (onStart(), onEnd()). PHP does not run on October RS: the markup still renders, but what this code does will not happen. Move it into a component or into the page's settings."
+  },
+  {
+    "file": "pages/home.htm",
+    "line": 1,
+    "construct": "page",
+    "status": "supported",
+    "reason": "routed at `/`"
+  }
+]

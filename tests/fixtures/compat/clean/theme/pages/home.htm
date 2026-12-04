@@ -1,0 +1,7 @@
+url = "/"
+layout = "default"
+title = "Home"
+==
+<h1>{{ this.page.title|upper }}</h1>
+{% partial "card" title="Hello" %}
+{% content "intro.md" %}

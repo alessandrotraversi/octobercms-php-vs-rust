@@ -1272,4 +1272,39 @@ mod tests {
             "<script src=\"/october-rs/larajax/3.1.0/framework.min.js\"></script><script src=\"/october-rs/larajax/3.1.0/framework-bundle.min.js\"></script>"
         );
     }
+
+    #[test]
+    fn every_known_filter_is_registered() {
+        let (_dir, engine) = engine(&[("pages/home.htm", "url = \"/\"\n==\nx")]);
+        let generation = engine.generation();
+        for name in crate::template::filters::KNOWN {
+            let result = generation
+                .env
+                .render_str(&format!("{{{{ x|{name} }}}}"), minijinja::context! {});
+            if let Err(error) = result {
+                assert_ne!(
+                    error.kind(),
+                    ErrorKind::UnknownFilter,
+                    "`|{name}` is listed but not registered"
+                );
+            }
+        }
+        let missing = generation
+            .env
+            .render_str("{{ x|definitely_not_a_filter }}", minijinja::context! {});
+        assert_eq!(
+            missing.err().map(|e| e.kind()),
+            Some(ErrorKind::UnknownFilter)
+        );
+        assert_eq!(
+            generation
+                .env
+                .render_str(
+                    "{{ '# Hi'|md }}|{{ 'x/y.css'|app }}",
+                    minijinja::context! {}
+                )
+                .unwrap(),
+            "<h1>Hi</h1>\n|/x/y.css"
+        );
+    }
 }

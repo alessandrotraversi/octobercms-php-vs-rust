@@ -246,6 +246,15 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
             path.trim_start_matches('/')
         )
     });
+    // October `|md`: Markdown to HTML (theme text, trusted like content files).
+    env.add_filter("md", |text: String| {
+        safe(content::render(&text, Format::Markdown, &BTreeMap::new()))
+    });
+    // October `|app`: a URL relative to the site root.
+    let s = Arc::clone(shared);
+    env.add_filter("app", move |path: String| {
+        format!("{}/{}", s.settings.base_url, path.trim_start_matches('/'))
+    });
     let s = Arc::clone(shared);
     env.add_filter("media", move |path: String| {
         format!(
