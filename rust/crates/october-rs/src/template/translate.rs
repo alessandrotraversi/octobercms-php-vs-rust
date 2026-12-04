@@ -403,8 +403,9 @@ impl Pass<'_> {
             );
         }
         let name = self.expr(name, rest_start + args.head_offset);
-        let mut vars = self.vars(&args.pairs, rest_start);
-        let template = format!("__partial_template({name})");
+        let mut vars = vec![("__depth".to_owned(), "__depth|default(0) + 1".to_owned())];
+        vars.extend(self.vars(&args.pairs, rest_start));
+        let template = format!("__partial_template({name}, __depth)");
         if body {
             let variable = format!("__body{}", self.bodies);
             self.bodies += 1;
@@ -564,6 +565,11 @@ fn finish(original: &str, mut generated: String, token: &Token) -> String {
     if token.trim_left {
         generated.insert(2, '-');
     }
+    // Twig drops the first newline after `%}`; MiniJinja's trim_blocks does the same after `%}` and
+    // `#}` but not after `}}`, so a tag that became `{{ … }}` gets an empty comment.
+    if generated.ends_with("}}") && !token.trim_right {
+        generated.push_str("{##}");
+    }
     generated
 }
 
@@ -587,19 +593,19 @@ mod tests {
     fn partial_forms() {
         assert_eq!(
             out(r#"{% partial "card" %}"#),
-            r#"{% include __partial_template("card") %}"#
+            r#"{% with __depth=__depth|default(0) + 1 %}{% include __partial_template("card", __depth) %}{% endwith %}"#
         );
         assert_eq!(
             out(r#"{% partial "card" post=post title="Hi" %}"#),
-            r#"{% with post=post, title="Hi" %}{% include __partial_template("card") %}{% endwith %}"#
+            r#"{% with __depth=__depth|default(0) + 1, post=post, title="Hi" %}{% include __partial_template("card", __depth) %}{% endwith %}"#
         );
         assert_eq!(
             out("{% partial name ~ '-x' items={a: 1} %}"),
-            r#"{% with items={"a": 1} %}{% include __partial_template(name ~ '-x') %}{% endwith %}"#
+            r#"{% with __depth=__depth|default(0) + 1, items={"a": 1} %}{% include __partial_template(name ~ '-x', __depth) %}{% endwith %}"#
         );
         assert_eq!(
             out(r#"{% partial "card" body x=1 %}<b>{{ y }}</b>{% endpartial %}"#),
-            r#"{% set __body0 %}<b>{{ y }}</b>{% endset %}{% with x=1, body=__body0|safe %}{% include __partial_template("card") %}{% endwith %}"#
+            r#"{% set __body0 %}<b>{{ y }}</b>{% endset %}{% with __depth=__depth|default(0) + 1, x=1, body=__body0|safe %}{% include __partial_template("card", __depth) %}{% endwith %}"#
         );
     }
 
@@ -607,28 +613,28 @@ mod tests {
     fn content_component_page() {
         assert_eq!(
             out(r#"{% content "about.htm" %}"#),
-            r#"{{ __content("about.htm") }}"#
+            r#"{{ __content("about.htm") }}{##}"#
         );
         assert_eq!(
             out(r#"{% content "welcome.htm" name="John" %}"#),
-            r#"{{ __content("welcome.htm", {"name": "John"}) }}"#
+            r#"{{ __content("welcome.htm", {"name": "John"}) }}{##}"#
         );
         assert_eq!(
             out(r#"{% component "posts" postsPerPage=5 %}"#),
             r#"{% with __SELF__=__component("posts", {"postsPerPage": 5}) %}{% include __component_template("posts") %}{% endwith %}"#
         );
-        assert_eq!(out("{% page %}"), "{{ __page() }}");
+        assert_eq!(out("{% page %}"), "{{ __page() }}{##}");
     }
 
     #[test]
     fn placeholder_and_put_forms() {
         assert_eq!(
             out("{% placeholder sidebar %}"),
-            r#"{{ __placeholder("sidebar") }}"#
+            r#"{{ __placeholder("sidebar") }}{##}"#
         );
         assert_eq!(
             out(r#"{% placeholder sidebar title="Side" type="html" %}"#),
-            r#"{{ __placeholder("sidebar") }}"#
+            r#"{{ __placeholder("sidebar") }}{##}"#
         );
         assert_eq!(
             out("{% placeholder sidebar default %}<p>d</p>{% endplaceholder %}"),
@@ -644,7 +650,7 @@ mod tests {
         );
         assert_eq!(
             out("{% put activeNav = 'home' %}"),
-            r#"{{ __put_value("activeNav", 'home') }}"#
+            r#"{{ __put_value("activeNav", 'home') }}{##}"#
         );
     }
 
@@ -652,11 +658,11 @@ mod tests {
     fn framework_assets_flash() {
         assert_eq!(
             out("{% framework %}{% framework extras %}"),
-            r#"{{ __framework() }}{{ __framework("extras") }}"#
+            r#"{{ __framework() }}{##}{{ __framework("extras") }}{##}"#
         );
         assert_eq!(
             out("{% styles %}{% scripts %}{% meta %}"),
-            "{{ __styles() }}{{ __scripts() }}{{ __meta() }}"
+            "{{ __styles() }}{##}{{ __scripts() }}{##}{{ __meta() }}{##}"
         );
         assert_eq!(
             out("{% flash success %}<p>{{ message }}</p>{% endflash %}"),
@@ -698,7 +704,9 @@ mod tests {
         let markup = "a\n{%- partial \"card\"\n    post=post\n    n=2 -%}\nb";
         let translated = out(markup);
         assert_eq!(translated.lines().count(), markup.lines().count());
-        assert!(translated.starts_with("a\n{%- with post=post, n=2 %}"));
+        assert!(
+            translated.starts_with("a\n{%- with __depth=__depth|default(0) + 1, post=post, n=2 %}")
+        );
         assert!(
             translated.ends_with("{% endwith \n\n-%}\nb"),
             "{translated}"

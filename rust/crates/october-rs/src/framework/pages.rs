@@ -1,46 +1,33 @@
-//! The fallback route: every request no other route took goes to the October RS page router
-//! (F04, ADR 0007). Until F05 renders pages, a matched page answers with a plain-text summary.
+//! The fallback route: every request no other route took goes to the page router and the render
+//! pipeline (F04, F05; ADR 0007, ADR 0008).
 
 use laravel::prelude::*;
+use laravel::view::Html;
 
-use super::routes::PLACEHOLDER_BODY;
-use crate::routing::Match;
-
-pub const NOT_FOUND_BODY: &str = "Page not found";
+use crate::render::{NOT_FOUND_BODY, Reply};
 
 pub async fn page(request: Request) -> Response {
-    let Some(router) = super::theme::router() else {
+    let Some(engine) = super::theme::engine() else {
         return (StatusCode::NOT_FOUND, NOT_FOUND_BODY).into_response();
     };
     let path = request.path().to_owned();
-    let (table, found) = router.find(&path);
-    if let Some(found) = found {
-        return (StatusCode::OK, summary(&found)).into_response();
+    // Rendering reads files and runs templates: keep it off the async workers.
+    let reply = laravel::task::spawn_blocking(move || engine.reply(&path)).await;
+    match reply {
+        Ok(reply) => respond(reply),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
-    if let Some(route) = table.not_found_page() {
-        let found = Match {
-            page: route.page.clone(),
-            file: route.file.clone(),
-            url: route.pattern.source.clone(),
-            params: Vec::new(),
-        };
-        return (StatusCode::NOT_FOUND, summary(&found)).into_response();
-    }
-    // F01 behavior for a theme without pages (the placeholder theme until F10).
-    if path == "/" && table.routes.is_empty() {
-        return (StatusCode::OK, PLACEHOLDER_BODY).into_response();
-    }
-    (StatusCode::NOT_FOUND, NOT_FOUND_BODY).into_response()
 }
 
-/// `page: pages/blog/post.htm` / `url: /blog/post/:slug` / `param slug: hello` (until F05).
-fn summary(found: &Match) -> String {
-    let mut text = format!("page: {}\nurl: {}\n", found.file, found.url);
-    for (name, value) in &found.params {
-        text.push_str(&format!(
-            "param {name}: {}\n",
-            value.as_deref().unwrap_or("")
-        ));
+fn respond(reply: Reply) -> Response {
+    let status = StatusCode::from_u16(reply.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let response = if reply.html {
+        (status, Html::raw(reply.body)).into_response()
+    } else {
+        (status, reply.body).into_response()
+    };
+    match reply.request_id {
+        Some(id) => response.with_header("x-request-id", id),
+        None => response,
     }
-    text
 }

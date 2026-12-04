@@ -48,7 +48,7 @@ URLs from page names. Behavior: `docs/product/parity/routing.md`. Design: ADR 00
 - Startup (stderr): `october-rs: route conflict: <a>:<line> (`<url>`) and <b>:<line> (`<url>`) match the same paths; <a> is used`,
   `october-rs: route error: <file>:<line>: invalid url `<url>`: <reason>`; stdout `october-rs: <n> routes`.
 - `october-rs routes`: table `PAGE  URL  PARAMETERS`, `<n> routes`, then conflicts and errors.
-- `url()` errors: `page `<name>` not found`, `page `<name>` needs the URL parameter `<param>``.
+- `url()` errors: `page "<name>" not found`, `page "<name>" needs parameter "<param>"` (the PRD F05 wording).
 
 ## 6. Data Model
 

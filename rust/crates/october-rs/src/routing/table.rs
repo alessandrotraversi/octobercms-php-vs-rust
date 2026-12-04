@@ -90,9 +90,9 @@ pub enum UrlError {
 impl fmt::Display for UrlError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::UnknownPage { page } => write!(f, "page `{page}` not found"),
+            Self::UnknownPage { page } => write!(f, "page \"{page}\" not found"),
             Self::MissingParameter { page, parameter } => {
-                write!(f, "page `{page}` needs the URL parameter `{parameter}`")
+                write!(f, "page \"{page}\" needs parameter \"{parameter}\"")
             }
         }
     }
@@ -445,7 +445,7 @@ mod tests {
                 .url("blog/post", &params(&[]), None)
                 .unwrap_err()
                 .to_string(),
-            "page `blog/post` needs the URL parameter `slug`"
+            "page \"blog/post\" needs parameter \"slug\""
         );
         assert_eq!(
             table.url("blog", &params(&[]), None),
@@ -470,7 +470,7 @@ mod tests {
                 .url("nope", &params(&[]), None)
                 .unwrap_err()
                 .to_string(),
-            "page `nope` not found"
+            "page \"nope\" not found"
         );
     }
 }

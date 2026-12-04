@@ -46,3 +46,15 @@ page. AJAX handlers render named partials with the same context.
 ## Deferred
 
 Streaming responses; layouts nested inside layouts (not an October feature as far as the docs show).
+
+## Amendments
+
+- 2026-12-04 (F05): the render state is a MiniJinja object in the context under `__render`
+  (functions reach it with `state.lookup`), because the page and its layout are two renders and a
+  render-local extension does not outlive one. The environment is rebuilt when a template it loaded
+  changed on disk (checked every 250 ms). Syntax: `trim_blocks` and `keep_trailing_newline` on, which
+  matches Twig's "first newline after a tag is removed". Partial depth is a `__depth` variable set by
+  the translated `{% partial %}`; MiniJinja's own recursion limit sits above it. Errors inside
+  included templates are unwrapped to the innermost one, so the reported file and line are where the
+  problem is. `{% styles %}`, `{% scripts %}`, `{% meta %}` print the placeholder of the same name
+  (component assets join in F07). `{% framework %}` and flash messages are empty until F08.

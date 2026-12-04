@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod framework;
+pub mod render;
 pub mod startup;
 
 pub mod ajax;

@@ -52,7 +52,7 @@ fn page_filter_builds_urls() {
     assert!(
         error
             .to_string()
-            .contains("page `blog/post` needs the URL parameter `slug`"),
+            .contains("page \"blog/post\" needs parameter \"slug\""),
         "{error}"
     );
 }

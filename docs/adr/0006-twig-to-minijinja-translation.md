@@ -100,6 +100,10 @@ operators (common in themes; next candidates, before F10). Each gets a diagnosti
 
 ## Amendments
 
+- 2026-12-04 (F05): a tag replaced by a `{{ … }}` output gets a trailing `{##}`, so MiniJinja's
+  `trim_blocks` removes the following newline exactly as Twig does after `%}`. `{% partial %}` also
+  sets `__depth=__depth|default(0) + 1` and passes it to `__partial_template(name, __depth)`, which
+  enforces the 32-level limit.
 - 2026-12-03 (F03): content is rendered by a function (content files are not Twig); components bind
   `__SELF__`; `put` modifiers and `put name = value`; partial bodies implemented; `elseif`, hash keys,
   `null`, `autoescape`; `for k, v` uses `__pairs` so lists iterate with indexes as in Twig.

@@ -52,7 +52,7 @@
 - then: `table::tests::url_generation` (encoding, optional dropped, current parameters reused, unknown page)
 
 #### `LIB-URL-02` — `|page` filter
-- then: `tests/routing_page_filter.rs::page_filter_builds_urls` — `/blog/post/hello`; without `slug`: `page `blog/post` needs the URL parameter `slug``
+- then: `tests/routing_page_filter.rs::page_filter_builds_urls` — `/blog/post/hello`; without `slug`: `page "blog/post" needs parameter "slug"` (PRD F05 wording, changed in F05)
 
 #### `LIB-ROUTER-01` — live router
 - then: `routing::tests::pages_added_changed_and_deleted_without_restart`

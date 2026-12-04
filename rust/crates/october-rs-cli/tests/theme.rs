@@ -208,7 +208,7 @@ fn translate_prints_minijinja_and_diagnostics() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let expected_source = "<h2>{{ title }}</h2>\n{% with post=post %}{% include __partial_template(\"meta\") %}{% endwith \n%}\n{% spaceless %}x{% endspaceless %}\n--- diagnostics (3) ---\n";
+    let expected_source = "<h2>{{ title }}</h2>\n{% with __depth=__depth|default(0) + 1, post=post %}{% include __partial_template(\"meta\", __depth) %}{% endwith \n%}\n{% spaceless %}x{% endspaceless %}\n--- diagnostics (3) ---\n";
     assert!(stdout.starts_with(expected_source), "{stdout}");
     assert!(stdout.contains("partials/card.htm:4:1: supported-with-rewrite partial: `{% partial %}` is translated to MiniJinja"), "{stdout}");
     assert!(

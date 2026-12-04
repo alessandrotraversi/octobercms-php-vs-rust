@@ -46,7 +46,7 @@ fn has_placeholder(state: &State, name: String) -> bool {
 fn environment(templates: &[(&str, &str)]) -> Environment<'static> {
     let mut env = Environment::new();
     twig::configure(&mut env);
-    env.add_function("__partial_template", |name: String| {
+    env.add_function("__partial_template", |name: String, _depth: i64| {
         format!("partials/{name}.htm")
     });
     env.add_function("__component_template", |alias: String| {

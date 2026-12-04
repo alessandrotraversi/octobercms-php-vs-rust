@@ -18,7 +18,9 @@ fn write(dir: &Path, relative: &str, text: &str) {
 }
 
 fn page(url: &str) -> String {
-    format!("url = \"{url}\"\ntitle = \"x\"\n==\n<p>x</p>\n")
+    format!(
+        "url = \"{url}\"\ntitle = \"x\"\n==\nid: {{{{ this.page.id }}}}\nurl: {{{{ this.page.url }}}}\n{{% for k, v in this.param %}}param {{{{ k }}}}: {{{{ v }}}}\n{{% endfor %}}\n"
+    )
 }
 
 fn routing_workspace(with_404: bool) -> tempfile::TempDir {
@@ -50,34 +52,34 @@ fn parity_cases_match_pages_and_parameters() {
     let port = free_port();
     let _server = serve(dir.path(), port);
     let cases = [
-        ("/", 200, "page: pages/home.htm\nurl: /\n"),
+        ("/", 200, "id: home\nurl: /\n"),
         (
             "/blog",
             200,
-            "page: pages/blog.htm\nurl: /blog/:page?1\nparam page: 1\n",
+            "id: blog\nurl: /blog/:page?1\nparam page: 1\n",
         ),
         (
             "/BLOG/3/",
             200,
-            "page: pages/blog.htm\nurl: /blog/:page?1\nparam page: 3\n",
+            "id: blog\nurl: /blog/:page?1\nparam page: 3\n",
         ),
         (
             "/blog/post/hello",
             200,
-            "page: pages/blog/post.htm\nurl: /blog/post/:slug\nparam slug: hello\n",
+            "id: blog-post\nurl: /blog/post/:slug\nparam slug: hello\n",
         ),
         (
             "/archive/2024",
             200,
-            "page: pages/archive.htm\nurl: /archive/:year|^[0-9]{4}$\nparam year: 2024\n",
+            "id: archive\nurl: /archive/:year|^[0-9]{4}$\nparam year: 2024\n",
         ),
         (
             "/docs/a/b/edit",
             200,
-            "page: pages/docs.htm\nurl: /docs/:path*/edit\nparam path: a/b\n",
+            "id: docs\nurl: /docs/:path*/edit\nparam path: a/b\n",
         ),
-        ("/archive/24", 404, "page: pages/not-found.htm\nurl: /404\n"),
-        ("/nope", 404, "page: pages/not-found.htm\nurl: /404\n"),
+        ("/archive/24", 404, "id: not-found\nurl: /404\n"),
+        ("/nope", 404, "id: not-found\nurl: /404\n"),
     ];
     for (path, status, body) in cases {
         let (got_status, _, got_body) = get(port, path);
@@ -136,11 +138,7 @@ fn conflicts_are_reported_at_startup_and_by_routes() {
         assert!(started.elapsed() < Duration::from_secs(20));
         std::thread::sleep(Duration::from_millis(100));
     }
-    assert!(
-        get(port, "/blog/post/x")
-            .2
-            .starts_with("page: pages/blog/post.htm\n")
-    );
+    assert!(get(port, "/blog/post/x").2.starts_with("id: blog-post\n"));
     child.kill().unwrap();
     let mut stderr = String::new();
     child
