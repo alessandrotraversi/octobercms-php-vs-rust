@@ -12,7 +12,7 @@ use std::fmt;
 
 use serde_json::{Map, Value as Json};
 
-pub use store::{BoxFuture, MemoryStore, Post, PostStore};
+pub use store::{BoxFuture, MemoryStore, Message, MessageStore, Post, PostStore};
 
 use crate::routing::{Table, pattern::Values};
 use crate::theme::{Kind, TemplateFile, Theme, ini};
@@ -63,6 +63,40 @@ pub trait Component: Send + Sync {
         &[]
     }
     fn run<'a>(&'a self, ctx: RunContext<'a>) -> BoxFuture<'a, Result<Outcome, String>>;
+    /// Runs one of [`handlers`](Self::handlers). Called only with a listed name.
+    fn handle<'a>(
+        &'a self,
+        handler: &'a str,
+        ctx: HandlerContext<'a>,
+    ) -> BoxFuture<'a, HandlerResult> {
+        let _ = ctx;
+        Box::pin(std::future::ready(HandlerResult::Failed {
+            message: String::new(),
+            detail: format!("{} has no handler {handler}", self.name()),
+        }))
+    }
+}
+
+/// What an AJAX handler sees.
+pub struct HandlerContext<'a> {
+    pub alias: &'a str,
+    pub properties: &'a BTreeMap<String, String>,
+    pub fields: &'a BTreeMap<String, String>,
+    pub messages: &'a dyn MessageStore,
+}
+
+/// What an AJAX handler returns (F08).
+#[derive(Debug, Clone, PartialEq)]
+pub enum HandlerResult {
+    /// Variables for the partials the request asked to update, and flash messages `(level, text)`.
+    Done {
+        vars: Map<String, Json>,
+        flash: Vec<(String, String)>,
+    },
+    /// Field errors in order (Laravel's validation messages).
+    Invalid(Vec<(String, Vec<String>)>),
+    /// The handler could not finish: `message` is shown to the visitor, `detail` is logged.
+    Failed { message: String, detail: String },
 }
 
 /// The components October RS knows (compiled in, ADR 0009).

@@ -1,6 +1,8 @@
 //! The render pipeline (F05, ADR 0008): page first, then its layout, with one render state per
 //! request; partials and content through the same MiniJinja environment.
 
+mod ajax;
+pub use ajax::GENERIC_ERROR;
 pub mod content;
 mod functions;
 
@@ -1074,6 +1076,200 @@ mod tests {
             ),
             "{}",
             answer.body
+        );
+    }
+
+    fn ajax_request(
+        handler: &str,
+        fields: &[(&str, &str)],
+        partials: &[&str],
+    ) -> crate::ajax::AjaxRequest {
+        crate::ajax::AjaxRequest {
+            handler: handler.to_owned(),
+            partials: partials.iter().map(|p| (*p).to_owned()).collect(),
+            flash: true,
+            fields: fields
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        }
+    }
+
+    const CONTACT: &str =
+        "url = \"/contact\"\n\n[contactForm]\n==\n{% component \"contactForm\" %}";
+    const RESULT: &str = "<p>Thanks, {{ name }}!</p>";
+
+    #[test]
+    fn contact_submission_stores_one_row_and_returns_partial_and_flash() {
+        let (_dir, engine) = engine(&[
+            ("pages/contact.htm", CONTACT),
+            ("partials/contact/result.htm", RESULT),
+        ]);
+        let store = MemoryStore::default();
+        let request = ajax_request(
+            "contactForm::onSubmit",
+            &[
+                ("name", " Ann "),
+                ("email", "ann@example.com"),
+                ("message", "Hello"),
+            ],
+            &["contact/result"],
+        );
+        let response = block_on(engine.ajax("/contact", &request, &store));
+        assert_eq!(response.status, 200);
+        assert_eq!(
+            response.to_json(),
+            r#"{"__ajax":{"ok":true,"severity":"info","message":null,"invalid":{},"ops":[{"op":"partial","name":"contact/result","html":"<p>Thanks, Ann!</p>"},{"op":"flash","level":"success","text":"Thanks, your message was sent."}],"redirect":null}}"#
+        );
+        assert_eq!(store.stored().len(), 1);
+        assert_eq!(store.stored()[0].name, "Ann");
+        // A bare handler name finds the page's component.
+        let bare = ajax_request(
+            "onSubmit",
+            &[("name", "B"), ("email", "b@example.com"), ("message", "x")],
+            &[],
+        );
+        assert_eq!(block_on(engine.ajax("/contact", &bare, &store)).status, 200);
+        assert_eq!(store.stored().len(), 2);
+    }
+
+    #[test]
+    fn invalid_input_and_failed_writes_store_nothing() {
+        let (_dir, engine) = engine(&[
+            ("pages/contact.htm", CONTACT),
+            ("partials/contact/result.htm", RESULT),
+        ]);
+        let store = MemoryStore::default();
+        let request = ajax_request(
+            "contactForm::onSubmit",
+            &[
+                ("name", "Ann"),
+                ("email", "ann@example.com"),
+                ("message", ""),
+            ],
+            &["contact/result"],
+        );
+        let response = block_on(engine.ajax("/contact", &request, &store));
+        assert_eq!(response.status, 422);
+        assert_eq!(
+            response.invalid,
+            vec![(
+                "message".to_owned(),
+                vec!["The message field is required.".to_owned()]
+            )]
+        );
+        assert!(response.ops.is_empty());
+        assert!(store.stored().is_empty());
+
+        let failing = MemoryStore::failing();
+        let request = ajax_request(
+            "contactForm::onSubmit",
+            &[
+                ("name", "Ann"),
+                ("email", "ann@example.com"),
+                ("message", "Hi"),
+            ],
+            &["contact/result"],
+        );
+        let response = block_on(engine.ajax("/contact", &request, &failing));
+        assert_eq!((response.status, response.severity), (500, "fatal"));
+        assert_eq!(
+            response.message.as_deref(),
+            Some("Your message could not be sent. Please try again.")
+        );
+        assert!(response.ops.is_empty());
+    }
+
+    #[test]
+    fn handler_names_are_checked_before_lookup() {
+        let (_dir, engine) = engine(&[("pages/contact.htm", CONTACT)]);
+        let store = MemoryStore::default();
+        for name in ["onsubmit", "on-Submit", "__construct"] {
+            let response = block_on(engine.ajax("/contact", &ajax_request(name, &[], &[]), &store));
+            assert_eq!(
+                (response.status, response.message.clone()),
+                (400, Some(format!("invalid handler name `{name}`")))
+            );
+        }
+        let response = block_on(engine.ajax(
+            "/contact",
+            &ajax_request("contactForm::onSend", &[], &[]),
+            &store,
+        ));
+        assert_eq!(
+            (response.status, response.message.as_deref()),
+            (404, Some("handler contactForm::onSend not found"))
+        );
+        let response = block_on(engine.ajax(
+            "/contact",
+            &ajax_request("ghost::onSubmit", &[], &[]),
+            &store,
+        ));
+        assert_eq!(
+            response.message.as_deref(),
+            Some("handler ghost::onSubmit not found")
+        );
+        assert!(store.stored().is_empty());
+    }
+
+    #[test]
+    fn production_hides_internals_and_layout_handlers_are_found() {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, text) in [
+            (
+                "layouts/default.htm",
+                "[contactForm contact]\n==\n{% page %}",
+            ),
+            (
+                "pages/home.htm",
+                "url = \"/\"\nlayout = \"default\"\n==\nhi",
+            ),
+        ] {
+            let path = dir.path().join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let router = Arc::new(Router::new(Arc::new(Theme::open(dir.path()).unwrap())));
+        let settings = Settings {
+            base_url: String::new(),
+            debug: false,
+            environment: "production".to_owned(),
+        };
+        let engine = Engine::new(router, settings, Arc::new(Registry::builtin()));
+        let store = MemoryStore::default();
+        let ok = ajax_request(
+            "onSubmit",
+            &[("name", "A"), ("email", "a@example.com"), ("message", "x")],
+            &[],
+        );
+        assert_eq!(block_on(engine.ajax("/", &ok, &store)).status, 200);
+        let missing =
+            block_on(engine.ajax("/", &ajax_request("contact::onSend", &[], &[]), &store));
+        assert_eq!(
+            (missing.status, missing.message.as_deref()),
+            (404, Some(GENERIC_ERROR))
+        );
+        let partial = ajax_request(
+            "onSubmit",
+            &[("name", "A"), ("email", "a@example.com"), ("message", "x")],
+            &["nope"],
+        );
+        let failed = block_on(engine.ajax("/", &partial, &store));
+        assert_eq!(
+            (failed.status, failed.message.as_deref()),
+            (500, Some(GENERIC_ERROR))
+        );
+    }
+
+    #[test]
+    fn framework_tags_point_at_the_vendored_client() {
+        let (_dir, engine) = engine(&[(
+            "pages/home.htm",
+            "url = \"/\"\n==\n{% framework %}\n{% framework extras %}\n",
+        )]);
+        assert_eq!(
+            reply(&engine, "/").body,
+            "<script src=\"/october-rs/larajax/3.1.0/framework.min.js\"></script><script src=\"/october-rs/larajax/3.1.0/framework-bundle.min.js\"></script>"
         );
     }
 }

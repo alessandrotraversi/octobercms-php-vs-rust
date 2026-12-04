@@ -163,8 +163,16 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
             ))
         });
     }
-    // The AJAX framework script tags arrive with F08; flash messages with sessions (F08).
-    env.add_function("__framework", |_extras: Option<String>| safe(String::new()));
+    // `{% framework %}`: the vendored Larajax client; `extras` adds flash messages, loader and
+    // validator (the bundle). Flash messages for full page loads need sessions (deferred).
+    let s = Arc::clone(shared);
+    env.add_function("__framework", move |extras: Option<String>| {
+        let path = crate::ajax::client_path(extras.as_deref() == Some("extras"));
+        safe(format!(
+            "<script src=\"{}{path}\"></script>",
+            s.settings.base_url
+        ))
+    });
     env.add_function("__flash", |_kind: Option<String>| {
         Value::from(Vec::<Value>::new())
     });

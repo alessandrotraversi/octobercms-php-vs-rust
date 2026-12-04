@@ -57,3 +57,19 @@ separately licensed MIT package.
 
 File uploads through AJAX, `data-request-confirm` dialogs, polling, and the Larajax "extras" beyond
 what `{% framework extras %}` outputs in the captures.
+
+## Amendments
+
+- 2026-12-04 (F08): until October v4 captures exist (F06), the protocol is taken from the Larajax
+  3.1.0 client and backend themselves (both MIT; no October CMS code), which is what October v4.1+
+  uses. The npm tarball ships no license file; the MIT text and copyright line come from the
+  repository's `LICENSE.md` and are vendored with the client (`THIRD_PARTY.md`). `{% framework %}`
+  serves `framework.min.js` (core); `{% framework extras %}` serves `framework-bundle.min.js` (core,
+  extras, observe); both under `/october-rs/larajax/3.1.0/`, immutable. CSRF uses Laravel Rust's
+  `PreventRequestForgery` unchanged: the client reads the encrypted `XSRF-TOKEN` cookie and sends
+  `X-XSRF-TOKEN`; a missing token is `419`. The fallback route carries `LimitBody::bytes(1 MiB)`, so a
+  larger body is `413` before the handler runs. The handler runs in its own task under
+  `laravel::task::timeout(5 s)`; a panic or timeout is a generic fatal response. Components' `run`
+  is not called for AJAX requests (October's AJAX cycle does not render the page); the requested
+  partials render with `this`, the components and the handler's variables. Statuses: 200 ok, 400
+  invalid handler name, 404 unknown handler or page, 422 validation, 500 handler failure.

@@ -1,16 +1,19 @@
-<form class="contact-form" data-request="{{ __SELF__ }}::onSubmit" data-request-update="{ 'contact/result': '#contact-result' }" data-request-flash>
+<form class="contact-form" data-request="{{ __SELF__ }}::onSubmit" data-request-update="{ 'contact/result': '#contact-result' }" data-request-validate data-request-flash>
     <p>
         <label for="contact-name">Name</label>
-        <input id="contact-name" name="name" type="text" maxlength="100" required>
+        <input id="contact-name" name="name" type="text" maxlength="100">
+        <span class="contact-form__error" data-validate-for="name"></span>
     </p>
     <p>
         <label for="contact-email">Email</label>
-        <input id="contact-email" name="email" type="email" maxlength="254" required>
+        <input id="contact-email" name="email" type="email" maxlength="254">
+        <span class="contact-form__error" data-validate-for="email"></span>
     </p>
     <p>
         <label for="contact-message">Message</label>
-        <textarea id="contact-message" name="message" maxlength="2000" rows="6" required></textarea>
+        <textarea id="contact-message" name="message" maxlength="2000" rows="6"></textarea>
+        <span class="contact-form__error" data-validate-for="message"></span>
     </p>
-    <p><button type="submit">Send</button></p>
+    <p><button type="submit" data-attach-loading>Send</button></p>
 </form>
 <div id="contact-result"></div>

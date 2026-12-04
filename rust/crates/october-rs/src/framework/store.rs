@@ -3,7 +3,7 @@
 use laravel::db;
 use laravel::time::Timestamp;
 
-use crate::component::{BoxFuture, Post, PostStore};
+use crate::component::{BoxFuture, Message, MessageStore, Post, PostStore};
 
 pub struct DbStore;
 
@@ -68,6 +68,22 @@ impl PostStore for DbStore {
                 row.as_ref().map(post).transpose()
             };
             run.await.map_err(|error: laravel::Error| error.to_string())
+        })
+    }
+}
+
+impl MessageStore for DbStore {
+    fn insert(&self, message: Message) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            let created_at = laravel::now().timestamp();
+            db::query!(
+                "INSERT INTO demo_messages (name, email, message, created_at)
+                 VALUES ({message.name}, {message.email}, {message.message}, {created_at})"
+            )
+            .insert()
+            .await
+            .map(|_| ())
+            .map_err(|error| error.to_string())
         })
     }
 }

@@ -33,9 +33,24 @@ pub trait PostStore: Send + Sync {
     fn by_slug<'a>(&'a self, slug: &'a str) -> BoxFuture<'a, Result<Option<Post>, String>>;
 }
 
-#[derive(Debug, Clone, Default)]
+/// A contact form submission.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Message {
+    pub name: String,
+    pub email: String,
+    pub message: String,
+}
+
+pub trait MessageStore: Send + Sync {
+    fn insert(&self, message: Message) -> BoxFuture<'_, Result<(), String>>;
+}
+
+#[derive(Debug, Default)]
 pub struct MemoryStore {
     posts: Vec<Post>,
+    /// Stored messages; `fail_writes` makes `insert` fail (to test the error path).
+    pub messages: std::sync::Mutex<Vec<Message>>,
+    pub fail_writes: bool,
 }
 
 #[derive(Deserialize)]
@@ -53,7 +68,25 @@ pub const SEED_JSON: &str = include_str!("../../../../../shared/seed/demo-posts.
 
 impl MemoryStore {
     pub fn new(posts: Vec<Post>) -> MemoryStore {
-        MemoryStore { posts }
+        MemoryStore {
+            posts,
+            ..MemoryStore::default()
+        }
+    }
+
+    /// A store whose message writes fail (the database-error path).
+    pub fn failing() -> MemoryStore {
+        MemoryStore {
+            fail_writes: true,
+            ..MemoryStore::default()
+        }
+    }
+
+    pub fn stored(&self) -> Vec<Message> {
+        self.messages
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// The 25 seeded posts.
@@ -73,7 +106,7 @@ impl MemoryStore {
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        Ok(MemoryStore { posts })
+        Ok(MemoryStore::new(posts))
     }
 }
 
@@ -101,5 +134,20 @@ impl PostStore for MemoryStore {
     fn by_slug<'a>(&'a self, slug: &'a str) -> BoxFuture<'a, Result<Option<Post>, String>> {
         let post = self.posts.iter().find(|p| p.slug == slug).cloned();
         Box::pin(std::future::ready(Ok(post)))
+    }
+}
+
+impl MessageStore for MemoryStore {
+    fn insert(&self, message: Message) -> BoxFuture<'_, Result<(), String>> {
+        let result = if self.fail_writes {
+            Err("database is read-only".to_owned())
+        } else {
+            self.messages
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(message);
+            Ok(())
+        };
+        Box::pin(std::future::ready(result))
     }
 }
