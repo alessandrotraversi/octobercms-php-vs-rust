@@ -14,23 +14,30 @@ captured from it and the benchmark compares against it. It is October's licensed
 
 mise builds PHP from source (plugin `vfox-php`, no prebuilt binaries), so on macOS the build tools
 and libraries come first. These are build dependencies, not a PHP install: PHP itself still comes
-from mise (ADR 0017). The list is the one in the `vfox-php` README (https://github.com/jdx/vfox-php):
+from mise (ADR 0017). The list is the `vfox-php` README's plus the packages its macOS build script
+looks for (`hooks/post_install.lua`: curl, sqlite, krb5, libedit as required; libiconv, gettext when
+present):
 
 ```bash
 # macOS, once
 xcode-select --install
 brew install autoconf bison re2c pkg-config \
     libxml2 openssl@3 icu4c zlib libzip oniguruma \
-    freetype jpeg libpng webp gmp libsodium readline bzip2
+    freetype jpeg libpng webp gmp libsodium readline bzip2 \
+    curl sqlite krb5 libedit libiconv gettext
 
 # from the repository root
 mise trust && mise install
 mise exec -- php -v && mise exec -- composer -V
 ```
 
-`Failed to run buildconf` means the build tools are missing (`./buildconf` needs autoconf); install
-the list above and run `mise install php` again. For any other failure, run
-`MISE_VERBOSE=1 mise install php` and read the last lines. Do not install PHP with Homebrew.
+- `Failed to run buildconf`: the build tools are missing (`./buildconf` needs autoconf).
+- `Failed to configure PHP`: a library is missing; the line starting with `configure: error:` in
+  `MISE_VERBOSE=1 mise install php 2>&1 | grep -B2 -A2 "configure: error"` names it.
+- `No versions found for php` / 404 for `php-8.4`: the version list from php.net did not load; the
+  exact version pinned in `mise.toml` (8.4.28) avoids the lookup. Try again.
+
+Do not install PHP with Homebrew.
 
 Source: https://docs.octobercms.com/4.x/setup/installation.html
 

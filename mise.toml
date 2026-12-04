@@ -6,7 +6,7 @@
 rust = { version = "1.99", components = ["clippy", "rustfmt"] }
 # PHP edition (php/october): October CMS v4 needs PHP 8.2+. The registry's php plugin
 # builds from source and installs Composer alongside PHP.
-php = "8.4"
+php = "8.4.28"
 # MCP servers (.mcp.json) run through npx.
 node = "22"
 # Cargo tools used by the quality gates and the benchmark.
