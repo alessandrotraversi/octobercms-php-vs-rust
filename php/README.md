@@ -27,9 +27,14 @@ brew install autoconf bison re2c pkg-config \
     curl sqlite krb5 libedit libiconv gettext
 
 # from the repository root
-mise trust && mise install
+mise trust
+PHP_EXTRA_CONFIGURE_OPTIONS="--with-zip" mise install
 mise exec -- php -v && mise exec -- composer -V
 ```
+
+`--with-zip` is needed on macOS: the plugin adds it on Linux but not on macOS, and October needs the
+zip extension. If PHP was already built without it:
+`PHP_EXTRA_CONFIGURE_OPTIONS="--with-zip" mise install php@8.4.28 --force`.
 
 - `Failed to run buildconf`: the build tools are missing (`./buildconf` needs autoconf).
 - `Failed to configure PHP`: a library is missing; the line starting with `configure: error:` in

@@ -23,6 +23,9 @@ for ext in pdo_sqlite curl openssl mbstring zip gd SimpleXML; do
 done
 if [ "${#MISSING[@]}" -gt 0 ]; then
   echo "install-v4.sh: PHP extensions missing: ${MISSING[*]} (php/README.md)" >&2
+  if [[ " ${MISSING[*]} " == *" zip "* ]]; then
+    echo "    rebuild PHP with zip: PHP_EXTRA_CONFIGURE_OPTIONS=\"--with-zip\" mise install php@8.4.28 --force" >&2
+  fi
   exit 1
 fi
 echo "PHP extensions: pdo_sqlite curl openssl mbstring zip gd SimpleXML"
