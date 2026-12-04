@@ -1,0 +1,8 @@
+<nav class="site-nav" aria-label="Main">
+    <ul>
+        {% partial "site/nav-link" target="home" label="Home" current=(active == "home") %}
+        {% partial "site/nav-link" target="about" label="About" current=(active == "about") %}
+        {% partial "site/nav-link" target="blog" label="Workshop notes" current=(active == "blog") %}
+        {% partial "site/nav-link" target="contact" label="Book a visit" current=(active == "contact") %}
+    </ul>
+</nav>

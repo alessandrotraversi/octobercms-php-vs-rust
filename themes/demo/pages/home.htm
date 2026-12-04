@@ -1,0 +1,41 @@
+url = "/"
+layout = "default"
+title = "Piano tuning and restoration in Leeds"
+description = "Brook Street Pianos tunes, regulates and restores pianos across West Yorkshire."
+nav = "home"
+
+[blogPosts latest]
+postsPerPage = 3
+==
+<section class="intro">
+    <h1>Pianos tuned, regulated and rebuilt in our Leeds workshop.</h1>
+    <p class="intro__lede">A tuning visit takes about ninety minutes. We bring the tools, leave the room as we found it, and tell you plainly what the piano needs next.</p>
+    <p class="intro__actions">
+        <a class="button" href="{{ 'contact'|page }}">Book a tuning visit</a>
+        <a class="intro__secondary" href="{{ 'about'|page }}">About the workshop</a>
+    </p>
+</section>
+
+<section class="services" aria-labelledby="services-title">
+    <h2 id="services-title">What we do</h2>
+    <dl class="services__list">
+        <div>
+            <dt>Tuning</dt>
+            <dd>Every string brought to pitch, with a short report on the action and the case. From £95.</dd>
+        </div>
+        <div>
+            <dt>Regulation</dt>
+            <dd>The keys and hammers adjusted so that every note speaks evenly and repeats cleanly. From £240.</dd>
+        </div>
+        <div>
+            <dt>Restoration</dt>
+            <dd>New hammers, strings, bushings or a full rebuild, quoted after a visit to the workshop.</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="latest" aria-labelledby="latest-title">
+    <h2 id="latest-title">From the workshop notes</h2>
+    {% component "latest" %}
+    <p><a href="{{ 'blog'|page }}">All workshop notes</a></p>
+</section>

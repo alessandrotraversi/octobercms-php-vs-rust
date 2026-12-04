@@ -1,0 +1,12 @@
+url = "/contact"
+layout = "default"
+title = "Book a visit"
+description = "Ask for a tuning visit or a restoration quote."
+nav = "contact"
+
+[contactForm]
+==
+{% put scripts %}{% framework extras %}{% endput %}
+<h1>Book a visit</h1>
+<p class="lede">Tell us where the piano is and what it is doing. We reply within two working days to arrange a time.</p>
+{% component "contactForm" %}

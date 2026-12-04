@@ -1,0 +1,26 @@
+description = "Site layout: header with the keyboard strip, main column, optional sidebar, footer"
+==
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ this.page.title }} | Brook Street Pianos</title>
+    <meta name="description" content="{{ this.page.description }}">
+    <link rel="icon" href="{{ 'assets/images/key.svg'|theme }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ 'assets/css/site.css'|theme }}">
+    {% styles %}
+</head>
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    {% partial "site/header" %}
+    <div class="page{% if this.page.sidebar %} page--with-sidebar{% endif %}">
+        <main id="content" class="page__main">
+            {% page %}
+        </main>
+        {% placeholder sidebar %}
+    </div>
+    {% partial "site/footer" %}
+    {% scripts %}
+</body>
+</html>

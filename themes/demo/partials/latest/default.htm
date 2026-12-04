@@ -1,0 +1,8 @@
+<ol class="note-list" reversed>
+{% for post in __SELF__.posts %}
+    <li class="note-list__item">
+        <a href="{{ post.url }}">{{ post.title }}</a>
+        <span class="note-list__date">{{ post.published_at|date('j M Y') }}</span>
+    </li>
+{% endfor %}
+</ol>

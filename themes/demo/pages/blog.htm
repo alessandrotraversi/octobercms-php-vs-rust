@@ -1,0 +1,21 @@
+url = "/blog/:page?1"
+layout = "default"
+title = "Workshop notes"
+description = "Notes from the bench: tunings, repairs and restorations."
+nav = "blog"
+sidebar = "yes"
+
+[blogPosts]
+postsPerPage = 10
+pageNumber = "{{ :page }}"
+postPage = "blog/post"
+==
+{% put sidebar %}
+<aside class="sidebar" aria-labelledby="sidebar-title">
+    <h2 id="sidebar-title">About these notes</h2>
+    <p>Short write-ups of jobs from the bench, posted when something is worth sharing.</p>
+    <p><a href="{{ 'contact'|page }}">Ask us about your piano</a></p>
+</aside>
+{% endput %}
+<h1>Workshop notes</h1>
+{% component "blogPosts" %}

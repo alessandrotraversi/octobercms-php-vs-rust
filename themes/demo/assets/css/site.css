@@ -1,0 +1,436 @@
+/* Brook Street Pianos — demo theme for October RS.
+   Tokens are documented in docs/design/tokens.md. One memorable element: the keyboard strip. */
+
+:root {
+    --ebony: #1d1a17;
+    --paper: #fdfcfa;
+    --spruce: #ead9b0;
+    --cloth: #8e1b2f;
+    --cloth-dark: #6c1423;
+    --felt: #23463b;
+    --brass: #6f5312;
+    --rule: #d8cfbf;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    /* Type scale, ratio 1.25 from 18px body text. */
+    --step-0: 1.125rem;
+    --step-1: 1.40625rem;
+    --step-2: 1.7578rem;
+    --step-3: 2.1973rem;
+    --step-4: 2.7466rem;
+
+    --measure: 38rem;
+    --gutter: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ebony);
+    font-family: var(--serif);
+    font-size: var(--step-0);
+    line-height: 1.65;
+}
+
+a {
+    color: var(--cloth);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+}
+
+a:hover {
+    color: var(--cloth-dark);
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--cloth);
+    outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.2;
+    font-weight: 600;
+    margin: 0 0 0.6em;
+}
+
+h1 {
+    font-size: var(--step-3);
+    max-width: 22ch;
+}
+
+h2 {
+    font-size: var(--step-2);
+}
+
+h3 {
+    font-size: var(--step-1);
+}
+
+p {
+    margin: 0 0 1em;
+}
+
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    padding: 0.5rem 1rem;
+    background: var(--ebony);
+    color: var(--paper);
+    font-family: var(--sans);
+    z-index: 10;
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
+/* Header and the keyboard strip ------------------------------------------------------------- */
+
+.site-header__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 1.25rem var(--gutter);
+}
+
+.site-header__name {
+    color: var(--ebony);
+    font-size: var(--step-1);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--sans);
+    font-size: 1rem;
+}
+
+.site-nav a {
+    display: inline-block;
+    padding: 0.35rem 0;
+    color: var(--ebony);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover {
+    border-bottom-color: var(--rule);
+}
+
+.site-nav a[aria-current="page"] {
+    border-bottom-color: var(--cloth);
+}
+
+/* One octave (7 white keys of 24px, 5 black keys) repeated across the page. */
+.keyboard {
+    height: 44px;
+    border-top: 2px solid var(--ebony);
+    background-color: var(--paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='44' viewBox='0 0 168 44'%3E%3Cg fill='none' stroke='%231d1a17' stroke-width='1'%3E%3Cpath d='M24.5 0v44M48.5 0v44M72.5 0v44M96.5 0v44M120.5 0v44M144.5 0v44M168 0v44'/%3E%3C/g%3E%3Cg fill='%231d1a17'%3E%3Crect x='17' width='14' height='27' rx='1.5'/%3E%3Crect x='41' width='14' height='27' rx='1.5'/%3E%3Crect x='89' width='14' height='27' rx='1.5'/%3E%3Crect x='113' width='14' height='27' rx='1.5'/%3E%3Crect x='137' width='14' height='27' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: left top;
+    border-bottom: 2px solid var(--ebony);
+}
+
+/* Page frame ------------------------------------------------------------------------------- */
+
+.page {
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: clamp(2rem, 6vw, 4rem) var(--gutter) 4rem;
+}
+
+.page--with-sidebar {
+    max-width: calc(var(--measure) + 18rem + 3 * var(--gutter));
+    display: grid;
+    gap: 3rem var(--gutter);
+}
+
+@media (min-width: 60rem) {
+    .page--with-sidebar {
+        grid-template-columns: minmax(0, var(--measure)) 16rem;
+        align-items: start;
+    }
+}
+
+.sidebar {
+    padding-top: 1rem;
+    border-top: 2px solid var(--ebony);
+    font-size: 1rem;
+}
+
+.sidebar h2 {
+    font-size: var(--step-1);
+}
+
+/* Home ------------------------------------------------------------------------------------- */
+
+.intro {
+    margin: 0 0 4rem;
+}
+
+.intro h1 {
+    font-size: var(--step-4);
+    letter-spacing: -0.01em;
+}
+
+.intro__lede,
+.lede {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    max-width: 34ch;
+}
+
+.intro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: 2rem;
+    font-family: var(--sans);
+}
+
+.button,
+.contact-form button {
+    display: inline-block;
+    padding: 0.8rem 1.4rem;
+    border: 2px solid var(--ebony);
+    border-radius: 3px;
+    background: var(--ebony);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover,
+.contact-form button:hover {
+    background: var(--cloth);
+    border-color: var(--cloth);
+    color: var(--paper);
+}
+
+.services,
+.latest {
+    margin: 0 0 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--ebony);
+}
+
+.services__list {
+    margin: 0;
+}
+
+.services__list div {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.services__list dt {
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.services__list dd {
+    margin: 0.25rem 0 0;
+}
+
+.note-list {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.note-list__item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.note-list__date,
+.post-list__date,
+.post__date {
+    color: var(--brass);
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+}
+
+/* Blog (component markup classes) ------------------------------------------------------------ */
+
+.post-list {
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+}
+
+.post-list__item {
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.post-list__item h3 {
+    margin: 0 0 0.25rem;
+}
+
+.post-list__item h3 a {
+    color: var(--ebony);
+}
+
+.post-list__item h3 a:hover {
+    color: var(--cloth);
+}
+
+.post-list__date {
+    margin: 0 0 0.4rem;
+}
+
+.post-list__empty {
+    padding: 1.25rem 0;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-family: var(--sans);
+    font-size: 1rem;
+}
+
+.pagination__current {
+    color: var(--brass);
+}
+
+.post__title {
+    font-size: var(--step-3);
+}
+
+.post__content {
+    margin-top: 2rem;
+}
+
+.back-link {
+    margin-top: 3rem;
+    font-family: var(--sans);
+    font-size: 1rem;
+}
+
+.prose p {
+    max-width: var(--measure);
+}
+
+/* Contact form (component markup classes) ---------------------------------------------------- */
+
+.contact-form {
+    margin: 2rem 0;
+    font-family: var(--sans);
+    font-size: 1rem;
+}
+
+.contact-form p {
+    margin: 0 0 1.25rem;
+}
+
+.contact-form label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+
+.contact-form input,
+.contact-form textarea {
+    width: 100%;
+    max-width: 32rem;
+    padding: 0.65rem 0.75rem;
+    border: 2px solid var(--ebony);
+    border-radius: 3px;
+    background: #ffffff;
+    color: var(--ebony);
+    font: inherit;
+}
+
+.contact-form textarea {
+    resize: vertical;
+}
+
+.contact-form__error {
+    display: none;
+    margin-top: 0.35rem;
+    color: var(--cloth);
+    font-weight: 600;
+}
+
+.contact-form__error.jax-visible {
+    display: block;
+}
+
+.contact-result {
+    margin: 2rem 0;
+    padding: 1.25rem 1.5rem;
+    border-left: 6px solid var(--felt);
+    background: #eef3f0;
+}
+
+.contact-result h2 {
+    font-size: var(--step-1);
+}
+
+/* Footer ----------------------------------------------------------------------------------- */
+
+.site-footer {
+    background: var(--felt);
+    color: #f1efe9;
+    font-family: var(--sans);
+    font-size: 1rem;
+}
+
+.site-footer__inner {
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 2.5rem var(--gutter) 3rem;
+}
+
+.site-footer__name {
+    font-family: var(--serif);
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

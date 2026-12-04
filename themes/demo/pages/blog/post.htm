@@ -1,0 +1,11 @@
+url = "/blog/post/:slug"
+layout = "default"
+title = "Workshop note"
+description = "A note from the Brook Street Pianos workshop."
+nav = "blog"
+
+[blogPost]
+slug = "{{ :slug }}"
+==
+{% component "blogPost" %}
+<p class="back-link"><a href="{{ 'blog'|page }}">Back to all workshop notes</a></p>

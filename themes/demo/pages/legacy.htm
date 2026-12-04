@@ -1,0 +1,15 @@
+url = "/legacy"
+layout = "default"
+title = "Legacy page"
+description = "Kept on purpose: a page with a PHP code section, to show compat:check. Not in the benchmark."
+==
+<?php
+function onStart()
+{
+    $this['visits'] = 1200;
+}
+?>
+==
+<h1>Legacy page</h1>
+<p>This page sets a variable in PHP, which October RS does not run, so the number below stays empty.</p>
+<p>Pianos tuned last year: {{ visits }}</p>

@@ -103,11 +103,11 @@ fn blog_pages_post_and_404_from_the_database() {
     let (status, _, body) = get(port, "/blog/post/demo-post-07");
     assert_eq!(status, 200);
     assert!(
-        body.contains("<h1 class=\"post__title\">Demo post 07</h1>"),
+        body.contains("<h1 class=\"post__title\">A school piano that survived forty years</h1>"),
         "{body}"
     );
     assert!(
-        body.contains("<p class=\"post__date\">January 7, 2026</p>"),
+        body.contains("<p class=\"post__date\">7 January 2026</p>"),
         "{body}"
     );
     let (status, _, body) = get(port, "/blog/post/a-post-that-does-not-exist");

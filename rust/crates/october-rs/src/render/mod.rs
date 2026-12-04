@@ -957,7 +957,7 @@ mod tests {
         let second = reply(&engine, "/blog/2");
         assert_eq!(slugs(&second.body), names(6..=15));
         assert!(
-            second.body.contains("href=\"/blog\">&larr; Newer"),
+            second.body.contains("href=\"/blog\">Newer notes"),
             "{}",
             second.body
         );
@@ -986,7 +986,7 @@ mod tests {
         assert_eq!(found.status, 200);
         assert_eq!(
             found.body,
-            "<article class=\"post\">\n    <h1 class=\"post__title\">Demo post 07</h1>\n    <p class=\"post__date\">January 7, 2026</p>\n    <div class=\"post__content\"><p>This is demo post 07.</p><p>It exists so that October v4 and October RS render the same content.</p></div>\n</article>\n"
+            "<article class=\"post\">\n    <h1 class=\"post__title\">A school piano that survived forty years</h1>\n    <p class=\"post__date\">7 January 2026</p>\n    <div class=\"post__content\"><p>The hall piano at a local primary school came in with three broken hammer shanks.</p><p>After new shanks, a full regulation and a tuning it is ready for another decade of assemblies.</p></div>\n</article>\n"
         );
         let missing = reply(&blog, "/blog/post/a-post-that-does-not-exist");
         assert_eq!(

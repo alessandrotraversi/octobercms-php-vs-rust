@@ -153,12 +153,12 @@
         "F07",
         "F08"
       ],
-      "status": "pending",
-      "cycles": 0,
+      "status": "implemented",
+      "cycles": 1,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-03T15:00:00Z",
+      "report_path": "docs/F10-demo-theme/eval-report-2026-12-04T21-30-00Z.md",
+      "started_at": "2026-12-04T20:15:00Z",
+      "updated_at": "2026-12-04T21:30:00Z",
       "completed_at": null
     },
     "F11": {
