@@ -17,7 +17,6 @@ const CORE_COMPONENTS: &[(&str, &str)] = &[
     ("section", "Tailor module (content entries)"),
     ("collection", "Tailor module (content entries)"),
     ("global", "Tailor module (content entries)"),
-    ("resources", "CMS module (page assets and variables)"),
     ("viewBag", "CMS module"),
     ("sitePicker", "CMS module (multisite)"),
 ];

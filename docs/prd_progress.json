@@ -211,6 +211,23 @@
       "started_at": null,
       "updated_at": "2026-12-03T18:00:00Z",
       "completed_at": null
+    },
+    "F14": {
+      "name": "Twig Coverage for October v4 Themes",
+      "priority": 2,
+      "wave": 7,
+      "dependencies": [
+        "F03",
+        "F07",
+        "F09"
+      ],
+      "status": "implemented",
+      "cycles": 1,
+      "failure_reason": null,
+      "report_path": "docs/F14-twig-coverage-for-october-v4-themes/eval-report-2026-12-04T23-00-00Z.md",
+      "started_at": "2026-12-04T22:30:00Z",
+      "updated_at": "2026-12-04T23:00:00Z",
+      "completed_at": null
     }
   }
 }

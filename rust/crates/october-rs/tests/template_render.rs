@@ -229,3 +229,30 @@ fn unsupported_constructs_keep_their_text() {
     );
     assert_eq!(first.reason, "`{% spaceless %}` is not translated");
 }
+
+#[test]
+fn conditional_null_coalescing_and_do() {
+    let html = render(
+        &[(
+            "page",
+            "{{ on ? 'yes' : 'no' }}|{{ off ? 'yes' }}|{{ name ?: 'anon' }}|\
+             {{ post.title ?? 'Untitled' }}|{{ missing.deep.title ?? 'none here' }}|\
+             {{ nothing ?? 'null' }}|{{ x ?? y ?? 'z' }}|\
+             {% do range(2) %}done",
+        )],
+        context! { on => true, off => false, name => "", post => context! { title => "Hi" }, nothing => (), y => "why" },
+    );
+    assert_eq!(html, "yes||anon|Hi|none here|null|why|done");
+}
+
+#[test]
+fn twig_ranges_include_their_end() {
+    let html = render(
+        &[(
+            "page",
+            "{% for n in 1..3 %}{{ n }}{% endfor %}|{{ (0..n)|length }}",
+        )],
+        context! { n => 4 },
+    );
+    assert_eq!(html, "123|5");
+}

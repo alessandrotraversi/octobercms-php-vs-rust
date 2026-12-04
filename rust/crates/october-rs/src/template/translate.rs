@@ -9,6 +9,7 @@ use super::{Diagnostic, Segment, SourceMap, Status, Translation, line_starts, po
 
 /// Twig and Jinja tags that need at most an expression rewrite.
 const SHARED_TAGS: &[&str] = &[
+    "do",
     "if",
     "else",
     "endif",
@@ -42,7 +43,6 @@ fn unsupported_reason(name: &str) -> Option<&'static str> {
         "spaceless" | "endspaceless" => "`{% spaceless %}` is not translated",
         "apply" | "endapply" => "`{% apply %}` is not translated",
         "embed" | "endembed" => "`{% embed %}` is not translated",
-        "do" => "`{% do %}` is not translated",
         "sandbox" | "endsandbox" | "use" | "deprecated" | "guard" | "endguard" | "types" => {
             "this Twig tag is not translated"
         }
@@ -691,7 +691,15 @@ mod tests {
             out("{% for v in list %}{% endfor %}"),
             "{% for v in list %}{% endfor %}"
         );
-        assert_eq!(out("{{ x is empty ? 1 : 2 }}"), "{{ x is empty ? 1 : 2 }}");
+        assert_eq!(
+            out("{{ x is empty ? 1 : 2 }}"),
+            "{{ (1 if x is empty else 2) }}"
+        );
+        assert_eq!(
+            out("{% do items.push(1) %}"),
+            "{% do items.push(1) %}",
+            "`do` is shared"
+        );
         assert_eq!(out("{{ {a: 1}|length }}"), r#"{{ {"a": 1}|length }}"#);
         assert_eq!(
             out("{% autoescape 'html' %}x{% endautoescape %}"),

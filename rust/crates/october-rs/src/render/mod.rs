@@ -71,6 +71,13 @@ impl RenderState {
             Some("replace") => {
                 placeholders.insert(name.to_owned(), body.to_owned());
             }
+            // The same asset tag is added once (`resources`, F14).
+            Some("once-each") => {
+                let entry = placeholders.entry(name.to_owned()).or_default();
+                if !entry.contains(body) {
+                    entry.push_str(body);
+                }
+            }
             Some("once") => {
                 let first = self
                     .once
@@ -122,6 +129,8 @@ pub struct Reply {
     pub html: bool,
     pub body: String,
     pub request_id: Option<String>,
+    /// Extra response headers (`resources` component, F14).
+    pub headers: Vec<(String, String)>,
 }
 
 pub(crate) struct Shared {
@@ -240,12 +249,21 @@ impl Engine {
         let Some(outcomes) = self.run(&prepared, table, store).await? else {
             return Ok(None);
         };
+        let headers = outcomes
+            .iter()
+            .filter_map(|outcome| match outcome {
+                Outcome::Vars(vars) => Some(crate::component::resources::headers_of(vars)),
+                Outcome::NotFound => None,
+            })
+            .flatten()
+            .collect();
         let body = self.render(&prepared, outcomes)?;
         Ok(Some(Reply {
             status,
             html: true,
             body,
             request_id: None,
+            headers,
         }))
     }
 
@@ -369,11 +387,16 @@ impl Engine {
             };
             components.insert(object.alias.clone(), Arc::new(object));
         }
-        let state = Arc::new(RenderState {
+        let state = RenderState {
             params: prepared.found.params.clone(),
             components,
             ..RenderState::default()
-        });
+        };
+        // `resources` assets go first in `{% styles %}` / `{% scripts %}` (F14).
+        for object in state.components.values() {
+            self.put_resources(&state, &object.vars);
+        }
+        let state = Arc::new(state);
         let mut ctx = vec![
             (
                 "this".to_owned(),
@@ -399,6 +422,58 @@ impl Engine {
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(page_html);
         generation.render(&layout.relative_path, &ctx)
+    }
+
+    /// Puts the asset tags of a `resources` component into the `styles` and `scripts` placeholders.
+    /// October bundles them into one combined file; October RS links each file (F14 divergence).
+    fn put_resources(
+        &self,
+        state: &RenderState,
+        vars: &serde_json::Map<String, serde_json::Value>,
+    ) {
+        use crate::component::resources::{SCRIPTS, STYLES};
+        let url = |path: &str| {
+            twig::escape_html(&format!(
+                "{}/themes/{}/{}",
+                self.shared.settings.base_url,
+                self.shared.theme.name(),
+                path
+            ))
+        };
+        for path in vars
+            .get(STYLES)
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+        {
+            if let Some(path) = path.as_str() {
+                state.put(
+                    "styles",
+                    &format!("<link rel=\"stylesheet\" href=\"{}\">\n", url(path)),
+                    Some("once-each"),
+                );
+            }
+        }
+        for script in vars
+            .get(SCRIPTS)
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+        {
+            let Some(path) = script.get("src").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            let kind = if script.get("module").and_then(serde_json::Value::as_bool) == Some(true) {
+                " type=\"module\""
+            } else {
+                ""
+            };
+            state.put(
+                "scripts",
+                &format!("<script{kind} src=\"{}\"></script>\n", url(path)),
+                Some("once-each"),
+            );
+        }
     }
 
     /// `this.page`, `this.param`, `this.layout`, `this.theme`, `this.environment`.
@@ -434,6 +509,7 @@ impl Engine {
                 html: true,
                 body: production_error_page(&id),
                 request_id: Some(id),
+                headers: Vec::new(),
             };
         }
         let excerpt = match (&error.file, error.line) {
@@ -445,6 +521,7 @@ impl Engine {
             html: true,
             body: debug_error_page(error, &excerpt, &id),
             request_id: Some(id),
+            headers: Vec::new(),
         }
     }
 }
@@ -516,6 +593,7 @@ fn plain(status: u16, body: &str) -> Reply {
         html: false,
         body: body.to_owned(),
         request_id: None,
+        headers: Vec::new(),
     }
 }
 
@@ -977,6 +1055,34 @@ mod tests {
             "{}",
             fourth.body
         );
+    }
+
+    #[test]
+    fn resources_inject_assets_vars_and_headers() {
+        let layout = "description = \"x\"\n\n[resources]\ncss[] = \"site.css\"\n==\n<head>{% styles %}</head>{% page %}<foot>{% scripts %}</foot>";
+        let page = "url = \"/feed/:slug\"\nlayout = \"default\"\n\n[resources]\ncss[] = \"site.css\"\ncss[] = \"blocks/a.css\"\njs[] = \"app.js\"\nmodule[] = \"m.js\"\nvars[activeNav] = \"blog\"\nvars[slug] = \"{{ :slug }}\"\nheaders[Content-Type] = \"text/xml\"\n==\n{{ activeNav }}/{{ slug }}";
+        let (_dir, site) = engine(&[("layouts/default.htm", layout), ("pages/feed.htm", page)]);
+        let ok = reply(&site, "/feed/news");
+        assert_eq!(ok.status, 200, "{}", ok.body);
+        assert_eq!(
+            ok.body,
+            "<head><link rel=\"stylesheet\" href=\"/themes/".to_owned()
+                + site.shared.theme.name()
+                + "/assets/css/site.css\">\n<link rel=\"stylesheet\" href=\"/themes/"
+                + site.shared.theme.name()
+                + "/assets/css/blocks/a.css\">\n</head>blog/news<foot><script src=\"/themes/"
+                + site.shared.theme.name()
+                + "/assets/js/app.js\"></script>\n<script type=\"module\" src=\"/themes/"
+                + site.shared.theme.name()
+                + "/assets/js/m.js\"></script>\n</foot>"
+        );
+        assert_eq!(
+            ok.headers,
+            vec![("Content-Type".to_owned(), "text/xml".to_owned())]
+        );
+        let bad = "url = \"/bad\"\n\n[resources]\nheaders[Set-Cookie] = \"x=1\"\n==\nx";
+        let (_bad_dir, bad_site) = engine(&[("pages/bad.htm", bad)]);
+        assert_eq!(reply(&bad_site, "/bad").status, 500);
     }
 
     #[test]

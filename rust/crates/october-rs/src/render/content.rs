@@ -43,6 +43,19 @@ pub fn render(text: &str, format: Format, vars: &BTreeMap<String, String>) -> St
     }
 }
 
+/// Markdown whose raw HTML (blocks and inline tags) is printed as text, for untrusted input.
+pub fn markdown_safe(source: &str) -> String {
+    use pulldown_cmark::{Event, Parser};
+    let events = Parser::new(source).map(|event| match event {
+        Event::Html(html) | Event::InlineHtml(html) => Event::Text(html),
+        other => other,
+    });
+    let mut html = String::with_capacity(source.len() + source.len() / 4);
+    pulldown_cmark::html::push_html(&mut html, events);
+    html.truncate(html.trim_end_matches('\n').len());
+    html
+}
+
 fn substitute(text: &str, vars: &BTreeMap<String, String>, escape: bool) -> String {
     if vars.is_empty() {
         return text.to_owned();
@@ -99,6 +112,14 @@ mod tests {
         assert_eq!(
             render("<p>Hello {name}, {missing} { name }</p>", Format::Html, &v),
             "<p>Hello &lt;John&gt;, {missing} { name }</p>"
+        );
+    }
+
+    #[test]
+    fn markdown_safe_escapes_raw_html() {
+        assert_eq!(
+            markdown_safe("**b** <script>x</script>\n\n<div>y</div>"),
+            "<p><strong>b</strong> &lt;script&gt;x&lt;/script&gt;</p>\n&lt;div&gt;y&lt;/div&gt;"
         );
     }
 

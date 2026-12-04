@@ -21,6 +21,12 @@ unsupported findings, so none would render on October RS today. Compare the v1 d
 | PHP code sections | 3 | 3 | `onTest`, `onStart`, `onSubmitContactForm` (ADR 0011) |
 | plugin component | 1 | 1 | `demoTodo` from the demo plugin |
 
+## After F14 (same day)
+
+`37 unsupported, 172 rewritten, 45 supported in 73 files`. Operators, `{% do %}` and `resources` now
+translate or run. Left: Tailor components (22), `demoTodo` (1), filters `|content` (3), `|resize` (2),
+`|link` (2), `|html_limit` (1), `{% ajaxPartial %}` (3), PHP code sections (3).
+
 ## What it means
 
 - **The v4 demo theme is a Tailor theme.** Its content (blog, wiki, about) lives in Tailor blueprints

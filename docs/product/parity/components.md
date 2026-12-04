@@ -38,3 +38,11 @@ component with it is UNVERIFIED (October RS does not).
 ### PAR-COMP-08 — `|date`
 Source: Twig docs · Expected: PHP `date()` formats (`F j, Y`, `M j, Y`, …), default `F j, Y H:i`; UTC
 in the PoC.
+
+### PAR-COMP-09 — `[resources]` (F14)
+Source: https://docs.octobercms.com/4.x/cms/components/resources.html · Expected: `css[]`, `js[]`,
+`module[]` from the theme's `assets/css|js/` appear through `{% styles %}`/`{% scripts %}`, once each
+(`module` with `type="module"`); `vars[name]` becomes a page variable (`{{ :param }}` takes the URL
+parameter); `headers[Name]` is sent with the response. October bundles `css`/`js` into one combined
+file; October RS links each file (divergence). October RS refuses `less[]`/`scss[]`, Twig other than
+`{{ :param }}` in `vars`, and the headers listed in threat model T16. Markup UNVERIFIED (no capture).

@@ -250,6 +250,10 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
     env.add_filter("md", |text: String| {
         safe(content::render(&text, Format::Markdown, &BTreeMap::new()))
     });
+    // October `|md_safe`: Markdown with any raw HTML in the source escaped (F14).
+    env.add_filter("md_safe", |text: String| {
+        safe(content::markdown_safe(&text))
+    });
     // October `|app`: a URL relative to the site root.
     let s = Arc::clone(shared);
     env.add_filter("app", move |path: String| {

@@ -30,7 +30,7 @@ fn corpus_cases_match_their_expected_reports() {
         .unwrap();
         assert_eq!(actual, expected, "{}", dir.display());
     }
-    assert_eq!(cases, 6);
+    assert_eq!(cases, 7);
 }
 
 #[test]

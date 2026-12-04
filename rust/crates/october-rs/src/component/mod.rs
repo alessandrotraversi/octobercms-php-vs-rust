@@ -5,6 +5,7 @@
 mod blog_post;
 mod blog_posts;
 mod contact_form;
+pub mod resources;
 pub mod store;
 
 use std::collections::BTreeMap;
@@ -19,9 +20,22 @@ use crate::theme::{Kind, TemplateFile, Theme, ini};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PropertyKind {
-    Integer { min: i64, max: i64 },
+    Integer {
+        min: i64,
+        max: i64,
+    },
     Choice(&'static [&'static str]),
     Text,
+    /// `key[] = …` lines, stored as a JSON array.
+    List,
+    /// `key[name] = …` lines, stored as a JSON object.
+    Map,
+    /// Like `Map`; each value is plain text or `{{ :param }}` (`resources` vars).
+    Vars,
+    /// Like `Map`; header names and values a theme may send (`resources` headers).
+    Headers,
+    /// Accepted by October, not by October RS; any value is an error with this reason.
+    Unsupported(&'static str),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -111,6 +125,7 @@ impl Registry {
                 Box::new(blog_posts::BlogPosts),
                 Box::new(blog_post::BlogPost),
                 Box::new(contact_form::ContactForm),
+                Box::new(resources::Resources),
             ],
         }
     }
@@ -168,11 +183,28 @@ pub fn declarations(file: &TemplateFile) -> Vec<Declaration> {
                 .map(|entry| {
                     let raw = match &entry.value {
                         ini::Value::Scalar(scalar) => scalar.value.clone(),
-                        ini::Value::List(items) => items
-                            .iter()
-                            .map(|(_, s)| s.value.as_str())
-                            .collect::<Vec<_>>()
-                            .join(","),
+                        // `key[] = …` → JSON array; `key[name] = …` → JSON object.
+                        ini::Value::List(items) if items.iter().any(|(name, _)| name.is_some()) => {
+                            serde_json::Value::Object(
+                                items
+                                    .iter()
+                                    .map(|(name, s)| {
+                                        (
+                                            name.clone().unwrap_or_default(),
+                                            serde_json::Value::String(s.value.clone()),
+                                        )
+                                    })
+                                    .collect(),
+                            )
+                            .to_string()
+                        }
+                        ini::Value::List(items) => serde_json::Value::Array(
+                            items
+                                .iter()
+                                .map(|(_, s)| serde_json::Value::String(s.value.clone()))
+                                .collect(),
+                        )
+                        .to_string(),
                     };
                     (entry.key.clone(), raw, entry.line)
                 })
@@ -214,6 +246,28 @@ fn check_value(spec: &PropertySpec, value: &str) -> Result<(), String> {
                 .collect::<Vec<_>>()
                 .join(", ")
         )),
+        PropertyKind::Unsupported(reason) if !value.trim().is_empty() => Err(reason.to_owned()),
+        PropertyKind::Headers => {
+            let entries: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_str(value).unwrap_or_default();
+            entries
+                .iter()
+                .find_map(|(name, v)| resources::header_problem(name, v.as_str().unwrap_or("")))
+                .map_or(Ok(()), Err)
+        }
+        PropertyKind::Vars => {
+            let entries: serde_json::Map<String, serde_json::Value> =
+                serde_json::from_str(value).unwrap_or_default();
+            match entries
+                .iter()
+                .find(|(_, v)| !v.as_str().is_some_and(resources::var_is_supported))
+            {
+                Some((name, _)) => Err(format!(
+                    "vars[{name}]: only plain values and `{{{{ :param }}}}` are supported"
+                )),
+                None => Ok(()),
+            }
+        }
         _ => Ok(()),
     }
 }
@@ -378,7 +432,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             error.to_string(),
-            "pages/blog.htm:4: unknown component `blogArchive` (available: blogPosts, blogPost, contactForm)"
+            "pages/blog.htm:4: unknown component `blogArchive` (available: blogPosts, blogPost, contactForm, resources)"
         );
     }
 }

@@ -77,8 +77,13 @@ fn respond(reply: Reply) -> Response {
     } else {
         (status, reply.body).into_response()
     };
-    match reply.request_id {
+    let mut response = match reply.request_id {
         Some(id) => response.with_header("x-request-id", id),
         None => response,
+    };
+    // Headers from the page's `resources` component (validated when it ran, F14).
+    for (name, value) in reply.headers {
+        response = response.with_header(name, value);
     }
+    response
 }

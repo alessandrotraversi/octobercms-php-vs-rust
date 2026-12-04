@@ -11,7 +11,7 @@
     "line": 7,
     "construct": "component",
     "status": "unsupported",
-    "reason": "unknown component `blogArchive` (available: blogPosts, blogPost, contactForm). Components from October plugins do not run on October RS yet; the page fails where it uses this component."
+    "reason": "unknown component `blogArchive` (available: blogPosts, blogPost, contactForm, resources). Components from October plugins do not run on October RS yet; the page fails where it uses this component."
   },
   {
     "file": "pages/blog.htm",

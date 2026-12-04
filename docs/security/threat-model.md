@@ -29,6 +29,7 @@ security-specialist. Updated with each feature that touches requests, files or o
 | T13 | Memory exhaustion through large AJAX bodies | `LimitBody` 1 MiB on the page route: 413 before reading | F08 · `handler_names_body_limit_and_production_messages` |
 | T14 | A slow or panicking handler blocking the server | handler in its own task with a 5 s timeout; generic error | F08 · `framework::pages::ajax_reply` |
 | T15 | Internals in AJAX errors | production messages are generic; details logged | F08 · `production_hides_internals_and_layout_handlers_are_found` |
+| T16 | Theme-set headers or asset paths abused (`[resources]`) | `Set-Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Host`, `X-Request-Id` refused; names `[A-Za-z0-9-]`; no line breaks; asset paths without `..` or empty segments, always under `assets/` | F14 · `resources_inject_assets_vars_and_headers`, `resources::tests` |
 | T9 | Directory scans triggered by 404 floods | the page folder is listed again on a miss at most every 100 ms | F04 · `Router::find` |
 
 ## Safe (unescaped) output

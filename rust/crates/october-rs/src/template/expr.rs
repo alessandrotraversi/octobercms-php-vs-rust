@@ -87,6 +87,13 @@ pub fn tokens(source: &str) -> Vec<Tok> {
     out
 }
 
+#[derive(Debug, Clone, Copy)]
+enum Operator {
+    Conditional,
+    Coalesce,
+    Range,
+}
+
 /// Something the expression rewrite did or could not do, at a byte offset of its input.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Note {
@@ -100,7 +107,9 @@ pub struct Note {
 /// - unquoted hash keys `{title: x}` become `{"title": x}`;
 /// - `null` becomes `none` (so `is null` works as `is none`).
 ///
-/// Reports Twig-only syntax that is left as it is: `??`, `? :`, `..`, `starts with`, `ends with`,
+/// - `? :`, `?:`, `??` and `..` become MiniJinja expressions (see `operators`).
+///
+/// Reports Twig-only syntax that is left as it is: `starts with`, `ends with`,
 /// `matches`, `#{}` interpolation, and names starting with `__` (reserved for October RS, except
 /// `__SELF__`, the component inside its own markup).
 pub fn rewrite(source: &str) -> (String, Vec<Note>) {
@@ -113,6 +122,7 @@ pub fn rewrite(source: &str) -> (String, Vec<Note>) {
     let mut notes = Vec::new();
     let mut brackets: Vec<u8> = Vec::new();
     let mut first_key = None;
+    let mut first_operator = None;
     let mut copied = 0;
     for (position, &index) in significant.iter().enumerate() {
         let tok = &toks[index];
@@ -157,18 +167,21 @@ pub fn rewrite(source: &str) -> (String, Vec<Note>) {
                 "string interpolation `#{…}` is not translated".to_owned(),
             )),
             Kind::Punct => match text {
-                "??" => Some(unsupported(
-                    "operator",
-                    "the null-coalescing operator `??` is not translated".to_owned(),
-                )),
-                "?" | "?:" => Some(unsupported(
-                    "operator",
-                    "the ternary operator `? :` is not translated".to_owned(),
-                )),
-                ".." => Some(unsupported(
-                    "operator",
-                    "the range operator `..` is not translated".to_owned(),
-                )),
+                "?" | "?:" | "??" => {
+                    first_operator.get_or_insert((
+                        tok.range.start,
+                        if text == "??" {
+                            Operator::Coalesce
+                        } else {
+                            Operator::Conditional
+                        },
+                    ));
+                    None
+                }
+                ".." => {
+                    first_operator.get_or_insert((tok.range.start, Operator::Range));
+                    None
+                }
                 "=>" => Some(unsupported(
                     "arrow-function",
                     "arrow functions (`x => …`) are not translated".to_owned(),
@@ -204,6 +217,30 @@ pub fn rewrite(source: &str) -> (String, Vec<Note>) {
         }
     }
     out.push_str(&source[copied..]);
+    if let Some((offset, operator)) = first_operator {
+        let name = match operator {
+            Operator::Coalesce => "the null-coalescing operator `??`",
+            Operator::Conditional => "the conditional operator `? :`",
+            Operator::Range => "the range operator `..`",
+        };
+        match super::operators::rewrite(&out) {
+            Ok(rewritten) => {
+                out = rewritten;
+                notes.push(Note {
+                    offset,
+                    construct: "operator",
+                    status: Status::SupportedWithRewrite,
+                    reason: format!("{name} is rewritten for MiniJinja"),
+                });
+            }
+            Err(error) => notes.push(Note {
+                offset,
+                construct: "operator",
+                status: Status::Unsupported,
+                reason: format!("{name} could not be translated: {error}"),
+            }),
+        }
+    }
     if let Some(offset) = first_key {
         notes.push(Note {
             offset,
@@ -333,15 +370,20 @@ mod tests {
         };
         assert_eq!(
             constructs("a ?? b")[0],
-            "the null-coalescing operator `??` is not translated"
+            "the null-coalescing operator `??` is rewritten for MiniJinja"
         );
         assert_eq!(
             constructs("a ? b : c")[0],
-            "the ternary operator `? :` is not translated"
+            "the conditional operator `? :` is rewritten for MiniJinja"
+        );
+        assert_eq!(rewrite("a ? b : c").0, "(b if a else c)");
+        assert_eq!(
+            constructs("a ? : b")[0],
+            "the conditional operator `? :` could not be translated: operator without an operand"
         );
         assert_eq!(
             constructs("1..5")[0],
-            "the range operator `..` is not translated"
+            "the range operator `..` is rewritten for MiniJinja"
         );
         assert_eq!(
             constructs("a starts with 'b'")[0],

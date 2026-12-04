@@ -58,6 +58,7 @@ pub const KNOWN: &[&str] = &[
     // October filters (`render`).
     "app",
     "md",
+    "md_safe",
     "media",
     "page",
     "theme",

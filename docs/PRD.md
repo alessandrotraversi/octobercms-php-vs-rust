@@ -161,6 +161,11 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 - As the QA engineer, I want the contact form submitted repeatedly across replicas so that sessions and CSRF are proven to work with any pod serving the request
 - As the October team, I want one report comparing both editions page by page at each pod count so that I see parity and stability together
 
+### F14. Twig Coverage for October v4 Themes
+- As a theme author, I want Twig's `? :`, `?:`, `??`, `..` operators and `{% do %}` to work unchanged so that common v4 markup needs no rewrite
+- As a theme author, I want the `resources` component to inject my CSS, JS, variables and headers as on October so that layouts that declare it render
+- As a theme author, I want `|md_safe` so that Markdown from visitors renders without their HTML
+
 ## 6. Functionalities
 
 ### F01. Project Foundation and Server
@@ -470,6 +475,23 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 **Experience:**
 - `mise run e2e` runs the six combinations in about 15 minutes and prints a pass/fail table; a failure prints the check, edition, pod count, and the request and response that failed.
 
+### F14. Twig Coverage for October v4 Themes
+
+**Consumes:**
+- F03: expression rewrite and tag translation
+- F07: component registry and run model
+- F09: findings for what is still unsupported
+
+**Capabilities:**
+- Operators rewritten for MiniJinja with Twig's precedence: `c ? a : b`, `c ? a`, `a ?: b`, `a ?? b` (no error when a parent is undefined), `a..b` (inclusive range).
+- `{% do expr %}` passes through (MiniJinja supports it).
+- `[resources]` (October CMS component): `css[]`, `js[]`, `module[]` are linked through `{% styles %}`/`{% scripts %}` from the theme's `assets/css|js/`, once each; `vars[name]` sets page variables (plain text or `{{ :param }}`); `headers[Name]` sets response headers (not `Set-Cookie`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Host`, `X-Request-Id`). `less[]`/`scss[]` and other Twig inside `vars` are reported unsupported.
+- `|md_safe`: Markdown with raw HTML escaped.
+- Divergence, documented: October bundles `css`/`js` into one combined file; October RS links each file.
+
+**Experience:**
+- `compat:check` on October's v4 demo theme reports the operators and `{% do %}` as rewritten and `resources` as available; what remains unsupported is Tailor, PHP code, `ajaxPartial` and a few filters.
+
 ## 7. Out of Scope
 
 **Content management**
@@ -514,6 +536,7 @@ All three groups read evidence before prose: a passing test, a diff, a command t
 | F12 | Local Kubernetes Environment | 1 | F01, F06, F10 |
 | F11 | Benchmark and Results Page | 1 | F06, F10, F12 |
 | F13 | E2E Suite on Kubernetes | 1 | F08, F10, F12 |
+| F14 | Twig Coverage for October v4 Themes | 2 | F03, F07, F09 |
 
 ### Foundation Features
 These features set up shared project infrastructure. In a greenfield project they must be implemented sequentially before or alongside any feature that depends on them:
@@ -530,7 +553,7 @@ Features within the same wave can be built in parallel. A wave starts only after
 - **Wave 4**: F05
 - **Wave 5**: F07
 - **Wave 6**: F08, F09
-- **Wave 7**: F10
+- **Wave 7**: F10, F14
 - **Wave 8**: F12
 - **Wave 9**: F11, F13
 
@@ -692,6 +715,14 @@ graph TD
 - [ ] At 2 and 3 pods, every pod's log shows requests served during the run
 - [ ] A submission without a valid CSRF token is rejected on both editions
 - [ ] Playwright reports no console errors and axe reports no serious or critical violations on any page
+
+### F14. Twig Coverage for October v4 Themes
+- [ ] `c ? a : b`, `c ? a`, `a ?: b`, `a ?? b` and `a..b` render as in Twig, including `missing.deep ?? 'x'` without an error
+- [ ] `{% do %}` is translated as a shared tag
+- [ ] A page with `[resources]` links its `css[]`, `js[]` and `module[]` files once each, exposes `vars[...]` (plain and `{{ :param }}`) and sends `headers[...]`
+- [ ] `headers[Set-Cookie]` is refused, and `less[]` or Twig other than `{{ :param }}` in `vars` is reported unsupported by `compat:check`
+- [ ] `|md_safe` escapes raw HTML
+- [ ] `compat:check` on October's v4 demo theme reports no unsupported operator or `{% do %}` finding and no `resources` finding
 
 ### Cross-Feature Integration
 - [ ] The theme folder configured in F01 is the one F02 loads, and changing `OCTOBER_RS_THEME` loads another theme

@@ -92,7 +92,18 @@ Expected: same results as in Twig (translated to `elif`, quoted keys, `none`, `a
 
 ### PAR-TWIG-06 — not translated yet
 Source: Twig docs
-Constructs: `? :`, `?:`, `??`, `..`, `starts with`, `ends with`, `matches`, `"#{…}"` interpolation,
-`{% spaceless %}`, `{% apply %}`, `{% embed %}`, `{% do %}`, `{% cache %}`, `{% props %}`,
+Constructs: `starts with`, `ends with`, `matches`, `"#{…}"` interpolation,
+`{% spaceless %}`, `{% apply %}`, `{% embed %}`, `{% cache %}`, `{% props %}`,
 `{% ajaxPartial %}` (F08), `include … with`/`only`.
 Expected (October RS): an `unsupported` diagnostic with line and reason; the text is left as it is.
+
+### PAR-TWIG-07 — conditional, null-coalescing and range operators (F14)
+Source: Twig 3 docs ("Twig for Template Designers", operators) · Expected: `c ? a : b`, `c ? a`
+(empty when false), `a ?: b`, `a ?? b` (no error when a parent is undefined, as with
+`strict_variables` off), `a..b` (inclusive). Precedence: `? :`/`?:` loosest and right-associative;
+`??` and `..` bind to single postfix chains. October RS: `supported-with-rewrite` findings.
+UNVERIFIED against an October v4 capture (no fixture yet).
+
+### PAR-TWIG-08 — `{% do %}` (F14)
+Source: Twig docs · Expected: evaluates the expression, prints nothing. October RS: passed to
+MiniJinja unchanged.

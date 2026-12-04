@@ -47,7 +47,7 @@ Parity: `docs/product/parity/components.md`. Design: ADR 0009 (amended).
 ## 5. Interfaces and Error Handling
 
 - `pages/blog.htm:5: postsPerPage must be an integer from 1 to 50, found `51``
-- `pages/home.htm:3: unknown component `blogArchive` (available: blogPosts, blogPost, contactForm)`
+- `pages/home.htm:3: unknown component `blogArchive` (available: blogPosts, blogPost, contactForm, resources)`
 - `component "ghost" is not declared on this page or its layout (from pages/home.htm:3)`
 - `component "posts" failed: <reason> (from pages/home.htm:3)`
 
