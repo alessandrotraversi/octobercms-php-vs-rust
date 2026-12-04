@@ -12,14 +12,25 @@ captured from it and the benchmark compares against it. It is October's licensed
   OpenSSL, Mbstring, Zip, GD, SimpleXML — check with `php -m`.
 - A project license key: `OCTOBER_LICENSE_KEY` in the repository's `.env`
 
+mise builds PHP from source (plugin `vfox-php`, no prebuilt binaries), so on macOS the build tools
+and libraries come first. These are build dependencies, not a PHP install: PHP itself still comes
+from mise (ADR 0017). The list is the one in the `vfox-php` README (https://github.com/jdx/vfox-php):
+
 ```bash
-# from the repository root, once
+# macOS, once
+xcode-select --install
+brew install autoconf bison re2c pkg-config \
+    libxml2 openssl@3 icu4c zlib libzip oniguruma \
+    freetype jpeg libpng webp gmp libsodium readline bzip2
+
+# from the repository root
 mise trust && mise install
 mise exec -- php -v && mise exec -- composer -V
 ```
 
-mise builds PHP from source. If the build stops on a missing library, install the build dependency it
-names and run `mise install` again; do not install PHP with Homebrew.
+`Failed to run buildconf` means the build tools are missing (`./buildconf` needs autoconf); install
+the list above and run `mise install php` again. For any other failure, run
+`MISE_VERBOSE=1 mise install php` and read the last lines. Do not install PHP with Homebrew.
 
 Source: https://docs.octobercms.com/4.x/setup/installation.html
 

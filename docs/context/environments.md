@@ -25,7 +25,7 @@
 ## October v4 (reference, local)
 
 - Installed in `php/october/` inside this repository and git-ignored (ADR 0016); `OCTOBER_V4_PATH` in `.env`
-  holds its absolute path. Install steps: `php/README.md` (PHP and Composer from mise).
+  holds its absolute path. Install steps: `php/README.md` (PHP and Composer from mise; on macOS the PHP build needs the Homebrew build dependencies listed there first).
 - `./scripts/v4.sh start|stop|status` serves it with `php artisan serve` on `OCTOBER_V4_PORT` (default 8081),
   for captures only; the benchmark uses nginx + PHP-FPM (ADR 0014).
 - Used only to capture fixtures and for the benchmark; same SQLite data as October RS.
