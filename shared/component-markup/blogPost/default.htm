@@ -1,0 +1,6 @@
+{% set post = __SELF__.post %}
+<article class="post">
+    <h1 class="post__title">{{ post.title }}</h1>
+    <p class="post__date">{{ post.published_at|date('F j, Y') }}</p>
+    <div class="post__content">{{ post.content_html|raw }}</div>
+</article>

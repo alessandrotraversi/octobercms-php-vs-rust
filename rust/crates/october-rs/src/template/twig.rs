@@ -1,4 +1,4 @@
-//! Twig behavior that translated templates rely on: `|raw`, `is empty`, `__pairs` (for
+//! Twig behavior that translated templates rely on: `|raw`, `|date`, `is empty`, `__pairs` (for
 //! `for key, value in …`) and Twig's output formatting (ADR 0006 points 3 and 6).
 
 use minijinja::value::{Value, ValueKind};
@@ -10,6 +10,38 @@ pub fn configure(env: &mut Environment<'_>) {
     env.add_filter("raw", raw);
     env.add_filter("__pairs", pairs);
     env.add_test("empty", is_empty);
+    env.add_filter("date", date);
+}
+
+/// Twig's `|date(format)`: strings in ISO/SQL form or Unix seconds; `null` and `"now"` are now.
+fn date(value: Value, format: Option<String>) -> Result<String, Error> {
+    let seconds = match value.kind() {
+        ValueKind::Undefined | ValueKind::None => now(),
+        ValueKind::Number => i64::try_from(value.clone())?,
+        _ => {
+            let text = value.to_string();
+            if text == "now" {
+                now()
+            } else {
+                super::date::parse(&text).ok_or_else(|| {
+                    Error::new(
+                        ErrorKind::InvalidOperation,
+                        format!("cannot read `{text}` as a date"),
+                    )
+                })?
+            }
+        }
+    };
+    Ok(super::date::format(
+        seconds,
+        format.as_deref().unwrap_or(super::date::DEFAULT_FORMAT),
+    ))
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 /// Twig output: `true` → `1`, `false`/`null` → empty, `1.0` → `1`, and HTML escaping of exactly

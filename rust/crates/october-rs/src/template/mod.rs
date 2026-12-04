@@ -5,6 +5,7 @@
 //! the markup. [`twig::configure`] installs the Twig-compatible filters, tests and output formatting
 //! the translated source relies on; F05 adds the October functions (`__partial_template`, `__put`, …).
 
+pub mod date;
 mod expr;
 mod lexer;
 mod translate;

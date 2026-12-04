@@ -1,7 +1,8 @@
 //! The October functions and filters translated templates call (ADR 0006 mapping, ADR 0008).
 //!
 //! Safe (unescaped) output only from: `__page`, `__placeholder`, `__styles`, `__scripts`, `__meta`,
-//! `__framework`, `__content` and `|raw` (mirrored in `docs/security/threat-model.md`).
+//! `__framework`, `__content` and `|raw` (mirrored in `docs/security/threat-model.md`). Component
+//! markup is an included template, escaped like any other.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -10,7 +11,7 @@ use minijinja::value::{Value, ValueKind};
 use minijinja::{Environment, Error, ErrorKind, State};
 
 use super::content::{self, Format};
-use super::{MAX_PARTIAL_DEPTH, RenderState, Shared, with_htm};
+use super::{ComponentObject, MAX_PARTIAL_DEPTH, RenderState, Shared, with_htm};
 use crate::template::twig::escape_html;
 use crate::theme::{Kind, PathError, ThemeError};
 
@@ -169,18 +170,39 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
     });
     env.add_function(
         "__component",
-        |alias: String, _props: Option<Value>| -> Result<Value, Error> {
-            Err(fail(format!(
-                "component \"{alias}\" is not available until components are implemented (F07)"
-            )))
+        |state: &State, alias: String, overrides: Option<Value>| -> Result<Value, Error> {
+            let render = render_state(state)?;
+            let component = render.components.get(&alias).ok_or_else(|| {
+                fail(format!(
+                    "component \"{alias}\" is not declared on this page or its layout"
+                ))
+            })?;
+            let overrides = string_map(overrides.as_ref())?;
+            if overrides.is_empty() {
+                return Ok(Value::from_dyn_object(Arc::clone(component)));
+            }
+            // `{% component "posts" postsPerPage=5 %}` changes the properties this render sees.
+            let mut object = ComponentObject::clone(component);
+            object.properties.extend(overrides);
+            Ok(Value::from_object(object))
         },
     );
+    let s = Arc::clone(shared);
     env.add_function(
         "__component_template",
-        |alias: String| -> Result<String, Error> {
-            Err(fail(format!(
-                "component \"{alias}\" is not available until components are implemented (F07)"
-            )))
+        move |state: &State, alias: String| -> Result<String, Error> {
+            let render = render_state(state)?;
+            let component = render.components.get(&alias).ok_or_else(|| {
+                fail(format!(
+                    "component \"{alias}\" is not declared on this page or its layout"
+                ))
+            })?;
+            // The theme overrides the default markup with `partials/<alias>/default.htm`.
+            let partial = format!("{alias}/default.htm");
+            Ok(match s.theme.get(Kind::Partial, &partial) {
+                Ok(_) => format!("partials/{partial}"),
+                Err(_) => format!("components/{}/default.htm", component.name),
+            })
         },
     );
 

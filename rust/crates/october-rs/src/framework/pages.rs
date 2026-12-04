@@ -1,9 +1,10 @@
 //! The fallback route: every request no other route took goes to the page router and the render
-//! pipeline (F04, F05; ADR 0007, ADR 0008).
+//! pipeline (F04, F05, F07; ADR 0007, ADR 0008). Components read the database through `DbStore`.
 
 use laravel::prelude::*;
 use laravel::view::Html;
 
+use super::store::DbStore;
 use crate::render::{NOT_FOUND_BODY, Reply};
 
 pub async fn page(request: Request) -> Response {
@@ -11,12 +12,7 @@ pub async fn page(request: Request) -> Response {
         return (StatusCode::NOT_FOUND, NOT_FOUND_BODY).into_response();
     };
     let path = request.path().to_owned();
-    // Rendering reads files and runs templates: keep it off the async workers.
-    let reply = laravel::task::spawn_blocking(move || engine.reply(&path)).await;
-    match reply {
-        Ok(reply) => respond(reply),
-        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-    }
+    respond(engine.reply(&path, &DbStore).await)
 }
 
 fn respond(reply: Reply) -> Response {

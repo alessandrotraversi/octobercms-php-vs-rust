@@ -11,10 +11,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use minijinja::value::{Object, Value};
+use minijinja::value::{Object, Serde, Value};
 use minijinja::{Environment, Error, ErrorKind, syntax::SyntaxConfig};
 
-use crate::routing::{Match, Router, pattern::Values};
+use crate::component::{self, Instance, Outcome, PostStore, Registry, RunContext};
+use crate::routing::{Match, Router, Table, pattern::Values};
 use crate::template::{self, twig};
 use crate::theme::{Kind, PathError, TemplateFile, Theme, ThemeError, ini};
 
@@ -50,6 +51,7 @@ impl Settings {
 #[derive(Debug, Default)]
 pub struct RenderState {
     pub params: Values,
+    pub(crate) components: BTreeMap<String, Arc<ComponentObject>>,
     placeholders: Mutex<BTreeMap<String, String>>,
     once: Mutex<HashSet<String>>,
     page_body: Mutex<Option<String>>,
@@ -124,6 +126,7 @@ pub(crate) struct Shared {
     pub theme: Arc<Theme>,
     pub router: Arc<Router>,
     pub settings: Settings,
+    pub registry: Arc<Registry>,
     warned: Mutex<HashSet<String>>,
 }
 
@@ -139,15 +142,21 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(router: Arc<Router>, settings: Settings) -> Engine {
-        Engine::with_recheck(router, settings, Duration::from_millis(250))
+    pub fn new(router: Arc<Router>, settings: Settings, registry: Arc<Registry>) -> Engine {
+        Engine::with_recheck(router, settings, registry, Duration::from_millis(250))
     }
 
-    pub fn with_recheck(router: Arc<Router>, settings: Settings, recheck: Duration) -> Engine {
+    pub fn with_recheck(
+        router: Arc<Router>,
+        settings: Settings,
+        registry: Arc<Registry>,
+        recheck: Duration,
+    ) -> Engine {
         let shared = Arc::new(Shared {
             theme: Arc::clone(router.theme()),
             router,
             settings,
+            registry,
             warned: Mutex::new(HashSet::new()),
         });
         let generation = Arc::new(Generation::new(&shared));
@@ -170,6 +179,10 @@ impl Engine {
         &self.shared.settings
     }
 
+    pub fn registry(&self) -> &Arc<Registry> {
+        &self.shared.registry
+    }
+
     /// The environment, replaced when a template it loaded changed on disk.
     fn generation(&self) -> Arc<Generation> {
         let mut current = self.current.lock().unwrap_or_else(PoisonError::into_inner);
@@ -182,41 +195,61 @@ impl Engine {
         Arc::clone(&current.0)
     }
 
-    /// Answers a request path: the matched page, the theme's 404 page, or a plain 404.
-    pub fn reply(&self, path: &str) -> Reply {
+    /// Answers a request path (ADR 0008): match the route, prepare the page, its layout and their
+    /// components, run the components, render page then layout. A component that finds nothing
+    /// (an unknown slug) hands over to the theme's 404 page.
+    pub async fn reply(&self, path: &str, store: &dyn PostStore) -> Reply {
         let (table, found) = self.shared.router.find(path);
         let (found, status) = match found {
             Some(found) => (found, 200),
-            None => match table.not_found_page() {
-                Some(route) => (
-                    Match {
-                        page: route.page.clone(),
-                        file: route.file.clone(),
-                        url: route.pattern.source.clone(),
-                        params: Vec::new(),
-                    },
-                    404,
-                ),
+            None => match not_found_match(&table) {
+                Some(found) => (found, 404),
                 None if path == "/" && table.routes.is_empty() => {
                     return plain(200, PLACEHOLDER_BODY);
                 }
                 None => return plain(404, NOT_FOUND_BODY),
             },
         };
-        match self.render(&found) {
-            Ok(body) => Reply {
-                status,
-                html: true,
-                body,
-                request_id: None,
+        match self.page_reply(&table, found, status, store).await {
+            Ok(Some(reply)) => reply,
+            // A component reported "not found" on a regular page.
+            Ok(None) if status == 200 => match not_found_match(&table) {
+                Some(found) => match self.page_reply(&table, found, 404, store).await {
+                    Ok(Some(reply)) => reply,
+                    Ok(None) => plain(404, NOT_FOUND_BODY),
+                    Err(error) => self.error_reply(&error),
+                },
+                None => plain(404, NOT_FOUND_BODY),
             },
+            Ok(None) => plain(404, NOT_FOUND_BODY),
             Err(error) => self.error_reply(&error),
         }
     }
 
-    /// Renders a matched page inside its layout.
-    pub fn render(&self, found: &Match) -> Result<String, RenderError> {
-        let generation = self.generation();
+    /// `Ok(None)` when a component reported that its record does not exist.
+    async fn page_reply(
+        &self,
+        table: &Table,
+        found: Match,
+        status: u16,
+        store: &dyn PostStore,
+    ) -> Result<Option<Reply>, RenderError> {
+        let prepared = self.prepare(found)?;
+        let Some(outcomes) = self.run(&prepared, table, store).await? else {
+            return Ok(None);
+        };
+        let body = self.render(&prepared, outcomes)?;
+        Ok(Some(Reply {
+            status,
+            html: true,
+            body,
+            request_id: None,
+        }))
+    }
+
+    /// Loads the page and its layout, and binds their component declarations (page wins on an
+    /// alias used by both). Property errors name the file and line.
+    pub fn prepare(&self, found: Match) -> Result<Prepared<'_>, RenderError> {
         let page = self
             .shared
             .theme
@@ -247,22 +280,116 @@ impl Engine {
             },
             None => None,
         };
+        let mut instances: Vec<Instance<'_>> = Vec::new();
+        let files = layout.iter().chain(std::iter::once(&page));
+        for file in files {
+            for declaration in component::declarations(file) {
+                let instance =
+                    component::instantiate(&self.shared.registry, &declaration, &found.params)
+                        .map_err(|error| {
+                            located(error.to_string(), &error.file, Some(error.line))
+                        })?;
+                instances.retain(|i| i.declaration.alias != instance.declaration.alias);
+                instances.push(instance);
+            }
+        }
+        Ok(Prepared {
+            found,
+            page,
+            layout,
+            instances,
+        })
+    }
+
+    /// Runs the components in declaration order. `Ok(None)`: one of them found nothing.
+    pub async fn run(
+        &self,
+        prepared: &Prepared<'_>,
+        table: &Table,
+        store: &dyn PostStore,
+    ) -> Result<Option<Vec<Outcome>>, RenderError> {
+        let mut outcomes = Vec::with_capacity(prepared.instances.len());
+        for instance in &prepared.instances {
+            let ctx = RunContext {
+                alias: &instance.declaration.alias,
+                properties: &instance.properties,
+                sources: &instance.sources,
+                params: &prepared.found.params,
+                table,
+                page: &prepared.found.page,
+                base_url: &self.shared.settings.base_url,
+                store,
+            };
+            match instance.component.run(ctx).await {
+                Ok(Outcome::NotFound) => return Ok(None),
+                Ok(outcome) => outcomes.push(outcome),
+                Err(message) => {
+                    let declaration = &instance.declaration;
+                    return Err(located(
+                        format!(
+                            "component \"{}\" failed: {message} (from {}:{})",
+                            declaration.alias, declaration.file, declaration.line
+                        ),
+                        &declaration.file,
+                        Some(declaration.line),
+                    ));
+                }
+            }
+        }
+        Ok(Some(outcomes))
+    }
+
+    /// Renders the page, then its layout, with the components' variables in scope.
+    pub fn render(
+        &self,
+        prepared: &Prepared<'_>,
+        outcomes: Vec<Outcome>,
+    ) -> Result<String, RenderError> {
+        let generation = self.generation();
+        let mut components = BTreeMap::new();
+        let mut page_vars: Vec<(String, Value)> = Vec::new();
+        for (instance, outcome) in prepared.instances.iter().zip(outcomes) {
+            let vars = match outcome {
+                Outcome::Vars(vars) => vars,
+                Outcome::NotFound => serde_json::Map::new(),
+            };
+            for (key, value) in &vars {
+                if key != "this" && !key.starts_with("__") {
+                    page_vars.retain(|(k, _)| k != key);
+                    page_vars.push((key.clone(), Value::from(Serde(value))));
+                }
+            }
+            let object = ComponentObject {
+                alias: instance.declaration.alias.clone(),
+                name: instance.component.name().to_owned(),
+                properties: instance.properties.clone(),
+                vars,
+            };
+            components.insert(object.alias.clone(), Arc::new(object));
+        }
         let state = Arc::new(RenderState {
-            params: found.params.clone(),
+            params: prepared.found.params.clone(),
+            components,
             ..RenderState::default()
         });
-        let ctx = Value::from_pairs([
+        let mut ctx = vec![
             (
                 "this".to_owned(),
-                self.this(&page, layout.as_deref(), &found.params),
+                self.this(
+                    &prepared.page,
+                    prepared.layout.as_deref(),
+                    &prepared.found.params,
+                ),
             ),
             (
                 "__render".to_owned(),
                 Value::from_dyn_object(Arc::clone(&state)),
             ),
-        ]);
-        let page_html = generation.render(&page.relative_path, &ctx)?;
-        let Some(layout) = layout else {
+        ];
+        ctx.extend(page_vars);
+        let ctx = Value::from_pairs(ctx);
+        let page_html = generation.render(&prepared.page.relative_path, &ctx)?;
+        let Some(layout) = &prepared.layout else {
             return Ok(page_html);
         };
         *state
@@ -317,6 +444,63 @@ impl Engine {
             body: debug_error_page(error, &excerpt, &id),
             request_id: Some(id),
         }
+    }
+}
+
+/// A page bound to its layout and component instances, ready to run.
+pub struct Prepared<'e> {
+    pub found: Match,
+    pub page: Arc<TemplateFile>,
+    pub layout: Option<Arc<TemplateFile>>,
+    pub instances: Vec<Instance<'e>>,
+}
+
+fn not_found_match(table: &Table) -> Option<Match> {
+    table.not_found_page().map(|route| Match {
+        page: route.page.clone(),
+        file: route.file.clone(),
+        url: route.pattern.source.clone(),
+        params: Vec::new(),
+    })
+}
+
+/// `__SELF__`: a component with its alias, properties and variables; prints as its alias, as in
+/// October (`data-request="{{ __SELF__ }}::onSubmit"`).
+#[derive(Debug, Clone)]
+pub struct ComponentObject {
+    pub alias: String,
+    pub name: String,
+    pub properties: BTreeMap<String, String>,
+    pub vars: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Object for ComponentObject {
+    fn get_value(self: &Arc<Self>, key: &Value) -> Option<Value> {
+        match key.as_str()? {
+            "alias" => Some(Value::from(self.alias.clone())),
+            "name" => Some(Value::from(self.name.clone())),
+            "properties" => Some(Value::from(Serde(&self.properties))),
+            other => self.vars.get(other).map(|v| Value::from(Serde(v))),
+        }
+    }
+
+    fn call_method(
+        self: &Arc<Self>,
+        _state: &mut minijinja::State<'_, '_>,
+        method: &str,
+        args: &[Value],
+    ) -> Result<Value, Error> {
+        match (method, args) {
+            ("property", [name, ..]) => Ok(name
+                .as_str()
+                .and_then(|n| self.properties.get(n))
+                .map_or(Value::from(()), |v| Value::from(v.clone()))),
+            _ => Err(Error::from(ErrorKind::UnknownMethod)),
+        }
+    }
+
+    fn render(self: &Arc<Self>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.alias)
     }
 }
 
@@ -507,6 +691,26 @@ fn load(
     loaded: &Mutex<HashMap<String, Arc<TemplateFile>>>,
     name: &str,
 ) -> Result<Option<String>, Error> {
+    // A component's embedded default markup (ADR 0009), used when the theme has no override.
+    if let Some(component) = name
+        .strip_prefix("components/")
+        .and_then(|rest| rest.strip_suffix("/default.htm"))
+        .and_then(|component| shared.registry.get(component))
+    {
+        let translation = template::translate(component.default_markup(), 1);
+        if let Some(unsupported) = translation.unsupported().next() {
+            return Err(Error::new(
+                ErrorKind::InvalidOperation,
+                format!(
+                    "default markup of {}: line {}: {}",
+                    component.name(),
+                    unsupported.line,
+                    unsupported.reason
+                ),
+            ));
+        }
+        return Ok(Some(translation.source));
+    }
     let Some((kind, rest)) = split_name(name) else {
         return Ok(None);
     };
@@ -611,6 +815,7 @@ fn debug_error_page(error: &RenderError, excerpt: &str, id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::component::MemoryStore;
 
     #[test]
     fn put_modes() {
@@ -636,6 +841,22 @@ mod tests {
         assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
     }
 
+    /// Polls a future to completion; the memory store never waits.
+    fn block_on<F: std::future::Future>(future: F) -> F::Output {
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        let mut future = std::pin::pin!(future);
+        loop {
+            if let std::task::Poll::Ready(value) = future.as_mut().poll(&mut cx) {
+                return value;
+            }
+        }
+    }
+
+    fn reply(engine: &Engine, path: &str) -> Reply {
+        let store = MemoryStore::seed().unwrap();
+        block_on(engine.reply(path, &store))
+    }
+
     fn engine(pages: &[(&str, &str)]) -> (tempfile::TempDir, Engine) {
         let dir = tempfile::tempdir().unwrap();
         for (name, text) in pages {
@@ -650,7 +871,10 @@ mod tests {
             debug: true,
             environment: "testing".to_owned(),
         };
-        (dir, Engine::new(router, settings))
+        (
+            dir,
+            Engine::new(router, settings, Arc::new(Registry::builtin())),
+        )
     }
 
     #[test]
@@ -667,9 +891,9 @@ mod tests {
             ),
             ("partials/p.htm", partial),
         ]);
-        let ok = engine.reply("/ok");
+        let ok = reply(&engine, "/ok");
         assert_eq!((ok.status, ok.body.as_str()), (200, "32"));
-        let deep = engine.reply("/deep");
+        let deep = reply(&engine, "/deep");
         assert_eq!(deep.status, 500);
         assert!(
             deep.body.contains(
@@ -686,14 +910,170 @@ mod tests {
             "pages/x.htm",
             "url = \"/x\"\n==\n<p>a</p>\n{% spaceless %}x{% endspaceless %}",
         )]);
-        let reply = engine.reply("/x");
-        assert_eq!(reply.status, 500);
+        let answer = reply(&engine, "/x");
+        assert_eq!(answer.status, 500);
         assert!(
-            reply
+            answer
                 .body
                 .contains("pages/x.htm:4: `{% spaceless %}` is not translated"),
             "{}",
-            reply.body
+            answer.body
+        );
+    }
+
+    const BLOG: &str = "url = \"/blog/:page?1\"\n\n[blogPosts]\npostsPerPage = 10\npageNumber = \"{{ :page }}\"\n==\n{% component \"blogPosts\" %}";
+    const POST: &str = "url = \"/blog/post/:slug\"\n\n[blogPost]\nslug = \"{{ :slug }}\"\n==\n{% component \"blogPost\" %}";
+    const NOT_FOUND: &str = "url = \"/404\"\n==\n<h1>Not found</h1>";
+
+    fn slugs(body: &str) -> Vec<String> {
+        body.split("/blog/post/")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next().map(str::to_owned))
+            .collect()
+    }
+
+    #[test]
+    fn blog_pages_list_ten_posts_newest_first() {
+        let (_dir, engine) = engine(&[
+            ("pages/blog.htm", BLOG),
+            ("pages/blog/post.htm", POST),
+            ("pages/404.htm", NOT_FOUND),
+        ]);
+        let names = |range: std::ops::RangeInclusive<i32>| -> Vec<String> {
+            range.rev().map(|n| format!("demo-post-{n:02}")).collect()
+        };
+        let first = reply(&engine, "/blog");
+        assert_eq!(first.status, 200);
+        assert_eq!(slugs(&first.body), names(16..=25));
+        assert!(first.body.contains("Page 1 of 3"), "{}", first.body);
+        assert!(
+            first.body.contains("href=\"/blog/2\">Older"),
+            "{}",
+            first.body
+        );
+        assert!(!first.body.contains("Newer"));
+        let second = reply(&engine, "/blog/2");
+        assert_eq!(slugs(&second.body), names(6..=15));
+        assert!(
+            second.body.contains("href=\"/blog\">&larr; Newer"),
+            "{}",
+            second.body
+        );
+        assert!(
+            second.body.contains("href=\"/blog/3\">Older"),
+            "{}",
+            second.body
+        );
+        let third = reply(&engine, "/blog/3");
+        assert_eq!(slugs(&third.body), names(1..=5));
+        assert!(!third.body.contains("Older"));
+        let fourth = reply(&engine, "/blog/4");
+        assert_eq!(fourth.status, 200);
+        assert!(slugs(&fourth.body).is_empty());
+        assert!(
+            fourth.body.contains("No posts found.") && fourth.body.contains("Page 4 of 3"),
+            "{}",
+            fourth.body
+        );
+    }
+
+    #[test]
+    fn post_by_slug_and_unknown_slug_is_the_404_page() {
+        let (_dir, blog) = engine(&[("pages/blog/post.htm", POST), ("pages/404.htm", NOT_FOUND)]);
+        let found = reply(&blog, "/blog/post/demo-post-07");
+        assert_eq!(found.status, 200);
+        assert_eq!(
+            found.body,
+            "<article class=\"post\">\n    <h1 class=\"post__title\">Demo post 07</h1>\n    <p class=\"post__date\">January 7, 2026</p>\n    <div class=\"post__content\"><p>This is demo post 07.</p><p>It exists so that October v4 and October RS render the same content.</p></div>\n</article>\n"
+        );
+        let missing = reply(&blog, "/blog/post/a-post-that-does-not-exist");
+        assert_eq!(
+            (missing.status, missing.body.as_str()),
+            (404, "<h1>Not found</h1>")
+        );
+        // Without a 404 page, the plain answer.
+        let (_dir, bare) = engine(&[("pages/blog/post.htm", POST)]);
+        let missing = reply(&bare, "/blog/post/nope");
+        assert_eq!(
+            (missing.status, missing.body.as_str()),
+            (404, NOT_FOUND_BODY)
+        );
+    }
+
+    #[test]
+    fn theme_partial_overrides_default_markup_and_page_sees_variables() {
+        let page = "url = \"/\"\n\n[blogPosts posts]\npostsPerPage = 3\n==\n{% for post in posts %}{{ post.slug }};{% endfor %}|{% component \"posts\" %}|{% component \"posts\" postsPerPage=7 %}";
+        let (_dir, engine) = engine(&[
+            ("pages/home.htm", page),
+            ("pages/blog/post.htm", POST),
+            (
+                "partials/posts/default.htm",
+                "[{{ __SELF__ }} {{ __SELF__.name }} {{ __SELF__.property('postsPerPage') }} {{ __SELF__.posts|length }}]",
+            ),
+        ]);
+        let answer = reply(&engine, "/");
+        assert_eq!(
+            answer.body,
+            "demo-post-25;demo-post-24;demo-post-23;|[posts blogPosts 3 3]|[posts blogPosts 7 3]"
+        );
+    }
+
+    #[test]
+    fn invalid_properties_fail_at_page_load() {
+        for value in ["0", "51"] {
+            let page = format!("url = \"/\"\n\n[blogPosts]\npostsPerPage = {value}\n==\nx");
+            let (_dir, invalid) = engine(&[("pages/home.htm", page.as_str())]);
+            let answer = reply(&invalid, "/");
+            assert_eq!(answer.status, 500);
+            let expected = format!(
+                "pages/home.htm:4: postsPerPage must be an integer from 1 to 50, found `{value}`"
+            );
+            assert!(
+                answer.body.contains(&super::twig::escape_html(&expected)),
+                "{}",
+                answer.body
+            );
+        }
+        let (_dir, archive) = engine(&[("pages/home.htm", "url = \"/\"\n\n[blogArchive]\n==\nx")]);
+        let answer = reply(&archive, "/");
+        assert!(
+            answer
+                .body
+                .contains("pages/home.htm:3: unknown component `blogArchive`"),
+            "{}",
+            answer.body
+        );
+        let (_dir, ghost) = engine(&[(
+            "pages/home.htm",
+            "url = \"/\"\n==\n{% component \"ghost\" %}",
+        )]);
+        let answer = reply(&ghost, "/");
+        assert!(
+            answer.body.contains("component &quot;ghost&quot; is not declared on this page or its layout (from pages/home.htm:3)"),
+            "{}",
+            answer.body
+        );
+    }
+
+    #[test]
+    fn layout_components_render_too() {
+        let (_dir, engine) = engine(&[
+            (
+                "layouts/default.htm",
+                "[contactForm contact]\n==\n<main>{% page %}</main>{% component \"contact\" %}",
+            ),
+            (
+                "pages/home.htm",
+                "url = \"/\"\nlayout = \"default\"\n==\nhi",
+            ),
+        ]);
+        let answer = reply(&engine, "/");
+        assert!(
+            answer.body.starts_with(
+                "<main>hi</main><form class=\"contact-form\" data-request=\"contact::onSubmit\""
+            ),
+            "{}",
+            answer.body
         );
     }
 }

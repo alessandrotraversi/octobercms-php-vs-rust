@@ -5,6 +5,7 @@ mod application;
 mod commands;
 mod pages;
 mod routes;
+mod store;
 pub mod theme;
 
 #[path = "database/seeders/mod.rs"]

@@ -23,6 +23,7 @@ security-specialist. Updated with each feature that touches requests, files or o
 | T6 | Information disclosure in error pages | production (APP_DEBUG off): generic 500 with request ID only; details in the log | F05 · `production_errors_hide_details` |
 | T7 | PHP in theme code sections executed | never executed; one warning per file per process | F05 (ADR 0011) · `code_sections_warn_once_per_file` |
 | T8 | ReDoS through `url` constraints | `regex` crate (linear time) with a 1 MiB compiled-size limit | F04 · `pattern::tests::invalid_patterns` |
+| T10 | SQL injection through component properties or URL parameters | parameterized `db::query!` bindings only; numeric properties validated before use | F07 · `framework::store` |
 | T9 | Directory scans triggered by 404 floods | the page folder is listed again on a miss at most every 100 ms | F04 · `Router::find` |
 
 ## Safe (unescaped) output

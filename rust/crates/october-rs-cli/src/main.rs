@@ -58,8 +58,15 @@ fn load_theme(path: &Path) -> Result<(), String> {
         eprintln!("october-rs: {problem}");
     }
     println!("october-rs: {} routes", table.routes.len());
-    let engine =
-        october_rs::render::Engine::new(Arc::new(router), october_rs::render::Settings::from_env());
+    let registry = Arc::new(october_rs::component::Registry::builtin());
+    for problem in october_rs::component::check(router.theme(), &registry) {
+        eprintln!("october-rs: component error: {problem}");
+    }
+    let engine = october_rs::render::Engine::new(
+        Arc::new(router),
+        october_rs::render::Settings::from_env(),
+        registry,
+    );
     october_rs::framework::theme::set_active(Arc::new(engine));
     Ok(())
 }

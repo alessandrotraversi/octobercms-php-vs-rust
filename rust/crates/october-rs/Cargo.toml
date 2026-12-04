@@ -13,7 +13,7 @@ workspace = true
 # Laravel Rust is beta: pinned exactly, only `src/framework/` may use it (ADR 0003, ADR 0021).
 laravel-rust = { version = "=0.1.5", default-features = false, features = ["database-sqlite", "database-mysql"] }
 # Theme templates use MiniJinja 3 directly (ADR 0006); Laravel Rust's own MiniJinja 2 feature stays off.
-minijinja = { version = "3", features = ["builtins", "preserve_order"] }
+minijinja = { version = "3", features = ["builtins", "preserve_order", "serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

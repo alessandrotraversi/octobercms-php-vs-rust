@@ -55,3 +55,19 @@ providers at compile time; there is no runtime loading. The PoC needs three comp
 
 Component partials other than `default.htm`, `onRender` / `onInit` hooks beyond `on_run`, component
 settings forms for a backend.
+
+## Amendments
+
+- 2026-12-04 (F07): final shape. `Component::run(RunContext) -> BoxFuture<Result<Outcome, String>>`
+  (boxed futures keep the trait object-safe; no `async-trait` dependency). `Outcome::Vars` exposes
+  variables to the page and to `__SELF__`; `Outcome::NotFound` hands the request to the theme's 404
+  page. Data comes through a `PostStore` trait: `framework::store::DbStore` (Laravel Rust queries,
+  ordered by `published_at, id`) in the server, `MemoryStore` (the shared seed) in tests. Properties
+  are validated when the page is prepared; written values out of range fail with file, line and the
+  allowed values; values from URL parameters fall back to the default. Components declared in the
+  layout run too; the page wins on a shared alias. `__SELF__` is a MiniJinja object that prints as
+  its alias and has `alias`, `name`, `properties`, `property(name)` and the exposed variables.
+  Default markup is embedded straight from `shared/component-markup/` with `include_str!`; only the
+  PHP twin needs a copy (ADR 0013). `{% component "x" prop=v %}` overrides the properties the markup
+  sees, not what `run` already loaded. Rendering is no longer moved to a blocking task: one request
+  renders in well under a millisecond, and the components' queries are async.
