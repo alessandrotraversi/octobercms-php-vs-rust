@@ -57,8 +57,13 @@ Then make sure `OCTOBER_V4_PATH` in `.env` is the absolute path of `php/october`
 
 ## Link the shared theme and the twin plugin
 
+The October install brings its own demo theme in `php/october/themes/demo`. Keep it under another
+name (it is October's licensed theme: private testing only, never committed) and link ours as `demo`,
+so theme asset URLs (`/themes/demo/...`) are the same in both editions:
+
 ```bash
 # from the repository root
+mv php/october/themes/demo php/october/themes/october-demo
 ln -s ../../../themes/demo php/october/themes/demo
 mkdir -p php/october/plugins/octoberrs
 ln -s ../../../plugins/octoberrs/demo php/october/plugins/octoberrs/demo   # once F06 exists
