@@ -43,7 +43,13 @@ Source: https://docs.octobercms.com/4.x/setup/installation.html
 
 ## Install
 
-Run from the repository root:
+One command does every step below and stops only for the license key:
+
+```bash
+./scripts/install-v4.sh
+```
+
+Or by hand, from the repository root:
 
 ```bash
 cd php

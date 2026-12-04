@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Install the reference October CMS v4 into php/october (php/README.md, ADR 0016), for fixture
+# captures and the benchmark. Safe to run again: finished steps are skipped.
+#
+# Usage: ./scripts/install-v4.sh
+# The October installer asks for the license key: paste OCTOBER_LICENSE_KEY from .env yourself.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+V4="$ROOT/php/october"
+RUN=(mise exec --)   # PHP and Composer from mise.toml (ADR 0017)
+
+step() { printf '\n==> %s\n' "$*"; }
+
+step "Checking PHP and Composer from mise"
+"${RUN[@]}" php -v | head -1
+"${RUN[@]}" composer -V | head -1
+for ext in pdo_sqlite curl openssl mbstring zip gd SimpleXML; do
+  "${RUN[@]}" php -m | grep -qix "$ext" || { echo "install-v4.sh: PHP extension $ext is missing (php/README.md)" >&2; exit 1; }
+done
+
+if [ -f "$V4/artisan" ]; then
+  step "October is already in php/october (skipping download)"
+else
+  step "Downloading October CMS v4 with Composer (a few minutes)"
+  (cd php && "${RUN[@]}" composer create-project october/october october)
+fi
+
+if [ -f "$V4/.env" ] && grep -q '^APP_KEY=base64:' "$V4/.env" && [ -d "$V4/storage" ] && ls "$V4"/storage/*.sqlite >/dev/null 2>&1; then
+  step "October looks installed already (skipping october:install)"
+else
+  step "Running the October installer"
+  echo "    When it asks for the license key, paste OCTOBER_LICENSE_KEY from the project's .env."
+  echo "    Choose SQLite as the database."
+  (cd "$V4" && "${RUN[@]}" php artisan october:install)
+fi
+
+step "Running October migrations"
+(cd "$V4" && "${RUN[@]}" php artisan october:migrate)
+
+step "Keeping October's own demo theme as october-demo (private testing only, never committed)"
+if [ -d "$V4/themes/demo" ] && [ ! -L "$V4/themes/demo" ]; then
+  if [ -e "$V4/themes/october-demo" ]; then
+    echo "install-v4.sh: both themes/demo and themes/october-demo exist; move one by hand" >&2; exit 1
+  fi
+  mv "$V4/themes/demo" "$V4/themes/october-demo"
+fi
+
+step "Linking our theme as themes/demo"
+if [ ! -e "$V4/themes/demo" ]; then
+  ln -s ../../../themes/demo "$V4/themes/demo"
+fi
+ls -ld "$V4/themes/demo"
+
+step "Checking OCTOBER_V4_PATH in .env"
+if grep -q '^OCTOBER_V4_PATH=' .env 2>/dev/null; then
+  grep '^OCTOBER_V4_PATH=' .env
+else
+  printf 'OCTOBER_V4_PATH=%s\n' "$V4" >> .env
+  echo "added OCTOBER_V4_PATH=$V4"
+fi
+
+step "Activating the demo theme"
+if (cd "$V4" && "${RUN[@]}" php artisan list theme 2>/dev/null | grep -q 'theme:use'); then
+  (cd "$V4" && "${RUN[@]}" php artisan theme:use demo) || echo "    activate 'demo' in the backend: Settings → Front-end theme"
+else
+  echo "    no theme:use command here; activate 'demo' in the backend: Settings → Front-end theme"
+fi
+
+step "Starting October v4"
+./scripts/v4.sh start
+code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${OCTOBER_V4_PORT:-8081}/about" || true)"
+echo "GET /about → $code"
+echo
+echo "Done. Pages that use the blog components need the twin plugin (F06) before they render on October v4."
