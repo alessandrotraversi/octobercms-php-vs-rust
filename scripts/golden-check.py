@@ -24,6 +24,7 @@ capture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(capture)
 
 import http.cookiejar  # noqa: E402
+import urllib.error  # noqa: E402
 import urllib.request  # noqa: E402
 
 
@@ -81,6 +82,13 @@ def main(argv):
     cases = [Path(a).resolve() for a in argv] or sorted(
         p.parent.parent for t in capture.TOPICS for p in (capture.FIXTURES / t).glob("*/expected/headers.txt")
     )
+    try:
+        urllib.request.urlopen(base + "/", timeout=10)
+    except urllib.error.HTTPError:
+        pass
+    except OSError as error:
+        print(f"golden-check.py: October RS is not reachable at {base} ({error}); run ./scripts/init.sh", file=sys.stderr)
+        return 2
     failures = 0
     for case in cases:
         rel = case.relative_to(capture.FIXTURES)

@@ -32,8 +32,10 @@ working example. Protocol: `docs/product/parity/ajax.md`. Design: ADR 0010 (amen
 
 ### Assumptions (decisions taken without an interview; review and override if needed)
 
-- Status codes for invalid names (400) and unknown handlers (404) until October v4 captures say
-  otherwise.
+- Status codes: invalid names 400; unknown handlers 400 with "AJAX handler '<alias::onX>' was not
+  found." (October v4.4.15 capture `tests/fixtures/ajax/unknown-handler/`, F06; was 404 before the
+  captures). Envelopes follow the captures: `invalid` is `[]` when empty, `message` is the first
+  validation error only, partial HTML has no trailing newline.
 - Flash messages after a full page load (session flash) are out of scope; AJAX flash only.
 
 ## 4. Component Overview
@@ -48,7 +50,7 @@ working example. Protocol: `docs/product/parity/ajax.md`. Design: ADR 0010 (amen
 
 ## 5. Interfaces and Error Handling
 
-- 200 success; 400 `invalid handler name `<name>``; 404 `handler <alias::onX> not found`;
+- 200 success; 400 `invalid handler name `<name>``; 400 `AJAX handler '<alias::onX>' was not found.`;
   422 validation; 419 CSRF; 413 body over 1 MiB; 500 handler failure (`Your message could not be
   sent. Please try again.`) or panic/timeout (generic).
 

@@ -120,11 +120,11 @@
         "F07"
       ],
       "status": "implemented",
-      "cycles": 1,
+      "cycles": 2,
       "failure_reason": null,
-      "report_path": "docs/F08-ajax-framework/eval-report-2026-12-04T18-30-00Z.md",
+      "report_path": "docs/F08-ajax-framework/eval-report-2026-12-04T22-00-00Z.md",
       "started_at": "2026-12-04T16:45:00Z",
-      "updated_at": "2026-12-04T18:30:00Z",
+      "updated_at": "2026-12-04T22:00:00Z",
       "completed_at": null
     },
     "F09": {

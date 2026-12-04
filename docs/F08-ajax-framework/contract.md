@@ -7,20 +7,24 @@
 **Runtime services:**
 - the toolchain pinned in `mise.toml` is installed; the October RS binary builds from `rust/`
 - for BROWSER-01: Python with Playwright and Chrome or Chromium
+- for API-AJAX-03: October RS serving `themes/demo` through `./scripts/init.sh` (migrated, seeded)
 
 **Persistent state:**
-- a migrated SQLite database (`migrate --force`); `demo_messages` starts empty
+- a migrated SQLite database; `demo_messages` starts empty for API-AJAX-01 and the engine tests. Used by: ENGINE-AJAX-01, ENGINE-AJAX-02, API-AJAX-01.
+- for API-AJAX-03, the 25 seeded demo posts. Used by: API-AJAX-03.
 
 **Static inputs:**
-- `docs/product/parity/ajax.md` — PAR-AJAX-01 to -07
-- `rust/crates/october-rs/assets/larajax/3.1.0/` — vendored client, checked against `SHA256SUMS`
-- a theme with `/contact` (`[contactForm]`, `{% framework extras %}`, `{% component "contactForm" %}`) and `partials/contact/result.htm`
-- `tests/fixtures/ajax/` — captured in F06; until then the envelopes follow the Larajax 3.1.0 backend
+- `docs/product/parity/ajax.md` — PAR-AJAX-01 to -07. Used by: LIB-AJAX-01, API-AJAX-03.
+- `rust/crates/october-rs/assets/larajax/3.1.0/` — vendored client, checked against `SHA256SUMS`. Used by: ENGINE-AJAX-05, API-AJAX-02.
+- a theme with `/contact` (`[contactForm]`, `{% framework extras %}`, `{% component "contactForm" %}`) and `partials/contact/result.htm`. Used by: API-AJAX-01, API-AJAX-02, BROWSER-01.
+- `tests/fixtures/ajax/{contact-valid,contact-invalid,contact-invalid-all,unknown-handler,no-csrf}/` — captured from October v4.4.15 with the twin plugin (F06); `no-csrf` carries `divergence.md`. Used by: API-AJAX-03.
 
 **Configuration:**
 - `APP_KEY`, `APP_URL`, `SERVER_PORT`, `DATABASE_URL`, `APP_DEBUG`
 
 ## Quality gates
+
+Each gate must pass for the feature to be considered ready.
 
 - **Rust gates** — `./scripts/gates.sh` — fmt, clippy `-D warnings`, test, deny all succeed inside `rust/`
 
@@ -34,46 +38,106 @@
 | A request without a valid CSRF token is rejected and stores nothing | API-AJAX-01 |
 | Handler names `onsubmit`, `on-Submit` and `__construct` are rejected before lookup; `contactForm::onSend` returns the not-found error | LIB-AJAX-01, ENGINE-AJAX-03, API-AJAX-02 |
 | A 2 MB body is rejected before parsing | API-AJAX-02 |
-| Request and response pairs match the AJAX fixtures captured from October v4 after normalization | deferred to F06 (needs October v4) |
+| Request and response pairs match the AJAX fixtures captured from October v4 after normalization | API-AJAX-03 |
 | In a Playwright test, the contact page submits without a full page reload | BROWSER-01 |
 
 ## Library
 
+**Verification mode:** unit tests in `rust/crates/october-rs/src/`.
+
 #### `LIB-AJAX-01` — names, requests, envelopes
-- then: `ajax::tests::handler_names`, `parses_form_and_json_requests`, `envelopes`
+- given: the AJAX protocol types
+- when: `ajax::tests::handler_names`, `parses_form_and_json_requests` and `envelopes` run
+- then:
+  - all pass
+  - the success envelope carries `"invalid":[]`
+  - a three-field validation failure has `message` equal to the first error, with no "(and N more errors)"
 
 #### `LIB-AJAX-02` — validation messages
-- then: `component::contact_form::tests::laravel_validation_messages`
+- given: the contact form rules
+- when: `component::contact_form::tests::laravel_validation_messages` runs
+- then:
+  - Laravel's required, max and email messages appear in field order
+  - `a@b` passes the email rule
 
 ## Engine
 
 **Verification mode:** `render::tests` with `MemoryStore`.
 
 #### `ENGINE-AJAX-01` — success
-- then: `contact_submission_stores_one_row_and_returns_partial_and_flash` (exact envelope, one row, bare handler)
+- given: an engine with `/contact`
+- when: `contact_submission_stores_one_row_and_returns_partial_and_flash` runs
+- then:
+  - the envelope equals the expected JSON exactly
+  - one row is stored
+  - a bare `onSubmit` handler is found
 
 #### `ENGINE-AJAX-02` — validation and failed writes
-- then: `invalid_input_and_failed_writes_store_nothing`
+- given: an engine with `/contact`
+- when: `invalid_input_and_failed_writes_store_nothing` runs
+- then:
+  - invalid input answers 422 with field errors
+  - a failing store answers 500 with "Your message could not be sent. Please try again."
+  - nothing is stored in either case
 
 #### `ENGINE-AJAX-03` — names before lookup, unknown handlers
-- then: `handler_names_are_checked_before_lookup`
+- given: an engine with `/contact`
+- when: `handler_names_are_checked_before_lookup` runs
+- then:
+  - `onsubmit`, `on-Submit` and `__construct` answer 400 before any lookup
+  - `contactForm::onSend` answers 400 with "AJAX handler 'contactForm::onSend' was not found."
 
 #### `ENGINE-AJAX-04` — production and layout handlers
-- then: `production_hides_internals_and_layout_handlers_are_found`
+- given: an engine in production mode
+- when: `production_hides_internals_and_layout_handlers_are_found` runs
+- then:
+  - an unknown handler answers 400 with "Something went wrong. Please try again."
+  - a handler of a layout component is found
 
 #### `ENGINE-AJAX-05` — framework tags
-- then: `framework_tags_point_at_the_vendored_client`
+- given: a page using `{% framework %}` and `{% framework extras %}`
+- when: `framework_tags_point_at_the_vendored_client` runs
+- then:
+  - the tags point at `/october-rs/larajax/3.1.0/framework.min.js` and `framework-bundle.min.js`
 
 ## HTTP API
 
+**Verification mode:** integration tests in `rust/crates/october-rs-cli/tests/ajax.rs` against the built binary; API-AJAX-03 against a running server.
+
 #### `API-AJAX-01` — success, validation, CSRF (debug mode)
-- then: `october-rs-cli/tests/ajax.rs::contact_form_success_validation_and_csrf` — 200 exact envelope with `X-AJAX-RESPONSE: 1`, 1 row; 422 exact envelope, still 1 row; no token → 419, still 1 row
+- given: a server with the `/contact` theme and an empty `demo_messages`
+- when: `contact_form_success_validation_and_csrf` runs
+- then:
+  - success answers 200 with `X-AJAX-RESPONSE: 1`, the exact envelope and 1 row
+  - an empty message answers 422 with the exact envelope; still 1 row
+  - no token answers 419; still 1 row
 
 #### `API-AJAX-02` — names, body limit, production, client file (production mode)
-- then: `handler_names_body_limit_and_production_messages` — 400 ×3 with the generic message; 404 without echoing the handler; 2 MB → 413; `framework.min.js` 200 `text/javascript`, 51,013 bytes; unknown version 404
+- given: a server in production mode
+- when: `handler_names_body_limit_and_production_messages` runs
+- then:
+  - three bad names answer 400 with the generic message
+  - `contactForm::onSend` answers 400 without echoing the handler
+  - a 2 MB body answers 413
+  - `framework.min.js` answers 200 `text/javascript`, 51,013 bytes; an unknown version answers 404
+
+#### `API-AJAX-03` — October v4 fixtures
+- given: October RS serving `themes/demo`, seeded, in debug mode
+- when: `python3 scripts/golden-check.py tests/fixtures/ajax/*` runs
+- then:
+  - exit status is 0
+  - `contact-valid`, `contact-invalid`, `contact-invalid-all` and `unknown-handler` report SAME after normalizations N1–N5 (`docs/qa/test-plan.md`)
+  - `no-csrf` reports DIVERGES, the documented deliberate difference (October RS answers 419)
 
 ## Browser
 
+**Verification mode:** Playwright with Chrome.
+
 #### `BROWSER-01` — no page reload
-- when: `python3 tests/browser/contact_form.py <base URL>` against a running server
-- then: exit 0 — message error shown in `[data-validate-for="message"]`, name and email kept, result partial and flash shown, one document load
+- given: a running server with the `/contact` theme
+- when: `python3 tests/browser/contact_form.py <base URL>`
+- then:
+  - exit status is 0
+  - the message error shows in `[data-validate-for="message"]` with name and email kept
+  - the result partial and the flash show
+  - one document load
