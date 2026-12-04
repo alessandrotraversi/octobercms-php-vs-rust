@@ -12,6 +12,16 @@ use crate::routing::Router;
 use crate::template::{self, Status};
 use crate::theme::{Kind, TemplateFile, Theme, ThemeError};
 
+/// Components that ship with October itself (not plugins), and the part of October they belong to.
+const CORE_COMPONENTS: &[(&str, &str)] = &[
+    ("section", "Tailor module (content entries)"),
+    ("collection", "Tailor module (content entries)"),
+    ("global", "Tailor module (content entries)"),
+    ("resources", "CMS module (page assets and variables)"),
+    ("viewBag", "CMS module"),
+    ("sitePicker", "CMS module (multisite)"),
+];
+
 /// One finding, in the schema shared with `tests/fixtures/compat/*/expected-report.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Finding {
@@ -163,7 +173,16 @@ fn template_findings(file: &TemplateFile, registry: &Registry, out: &mut Vec<Fin
                 )),
                 Err(error) => {
                     let unknown = registry.get(&declaration.name).is_none();
-                    let reason = if unknown {
+                    let core = CORE_COMPONENTS
+                        .iter()
+                        .find(|(name, _)| *name == declaration.name);
+                    let reason = if let Some((_, module)) = core {
+                        format!(
+                            "`{}` is a component of October's {module}, which October RS does not implement yet; \
+                             the page fails where it uses this component.",
+                            declaration.name
+                        )
+                    } else if unknown {
                         format!(
                             "{}. Components from October plugins do not run on October RS yet; \
                              the page fails where it uses this component.",

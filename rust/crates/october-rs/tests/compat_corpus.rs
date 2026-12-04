@@ -79,3 +79,30 @@ fn two_hundred_files_in_under_two_seconds() {
     println!("200 files checked in {elapsed:?}");
     assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
 }
+
+#[test]
+fn core_components_are_named_as_core() {
+    let dir = tempfile::tempdir().unwrap();
+    let page = dir.path().join("pages/blog.htm");
+    std::fs::create_dir_all(page.parent().unwrap()).unwrap();
+    std::fs::write(
+        &page,
+        "url = \"/blog\"\n\n[collection posts]\nhandle = \"Blog\\Post\"\n\n[demoTodo]\n==\nx\n",
+    )
+    .unwrap();
+    let report = compat::check(dir.path(), &Registry::builtin()).unwrap();
+    let reasons: Vec<&str> = report
+        .findings
+        .iter()
+        .filter(|f| f.construct == "component")
+        .map(|f| f.reason.as_str())
+        .collect();
+    assert!(
+        reasons[0].starts_with("`collection` is a component of October's Tailor module"),
+        "{reasons:?}"
+    );
+    assert!(
+        reasons[1].contains("Components from October plugins do not run on October RS yet"),
+        "{reasons:?}"
+    );
+}
