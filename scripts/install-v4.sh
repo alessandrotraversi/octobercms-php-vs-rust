@@ -46,8 +46,19 @@ else
   (cd "$V4" && "${RUN[@]}" php artisan october:install)
 fi
 
-step "Running October migrations"
+step "Linking the twin plugin OctoberRs.Demo (F06)"
+"$ROOT/scripts/sync-shared.sh"
+mkdir -p "$V4/plugins/octoberrs"
+if [ ! -e "$V4/plugins/octoberrs/demo" ]; then
+  ln -s ../../../plugins/octoberrs/demo "$V4/plugins/octoberrs/demo"
+fi
+ls -ld "$V4/plugins/octoberrs/demo"
+
+step "Running October migrations (creates the demo tables)"
 (cd "$V4" && "${RUN[@]}" php artisan october:migrate)
+
+step "Seeding the demo tables from shared/seed/demo-posts.json"
+(cd "$V4" && "${RUN[@]}" php artisan octoberrs:demo-seed)
 
 step "Keeping October's own demo theme as october-demo (private testing only, never committed)"
 if [ -d "$V4/themes/demo" ] && [ ! -L "$V4/themes/demo" ]; then
@@ -83,5 +94,7 @@ step "Starting October v4"
 ./scripts/v4.sh start
 code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${OCTOBER_V4_PORT:-8081}/about" || true)"
 echo "GET /about → $code"
+code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${OCTOBER_V4_PORT:-8081}/blog" || true)"
+echo "GET /blog → $code"
 echo
-echo "Done. Pages that use the blog components need the twin plugin (F06) before they render on October v4."
+echo "Done. Next: ./scripts/check-v4.sh compares October v4 with October RS; scripts/capture-v4.py records fixtures."

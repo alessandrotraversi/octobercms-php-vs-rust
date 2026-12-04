@@ -77,16 +77,28 @@ so theme asset URLs (`/themes/demo/...`) are the same in both editions:
 mv php/october/themes/demo php/october/themes/october-demo
 ln -s ../../../themes/demo php/october/themes/demo
 mkdir -p php/october/plugins/octoberrs
-ln -s ../../../plugins/octoberrs/demo php/october/plugins/octoberrs/demo   # once F06 exists
+ln -s ../../../plugins/octoberrs/demo php/october/plugins/octoberrs/demo
 ```
 
 Activate `demo` as the front-end theme (backend → Settings → Front-end theme, or the theme command
 listed by `php artisan list theme`). If October does not follow symlinked themes, copy instead and
 record that here.
 
-Data: October keeps its own database (SQLite inside `php/october/storage/`). The twin plugin reads the
-shared demo tables from the October RS SQLite file (`OCTOBER_RS_DATABASE`) through a second database
-connection; the F06 spec fixes the details.
+Data: October keeps its own database (SQLite inside `php/october/storage/`). The twin plugin's
+migration creates `demo_posts` and `demo_messages` there, and `php artisan octoberrs:demo-seed` loads
+the same seed October RS uses (`shared/seed/demo-posts.json`), so both editions show the same rows
+(F06 spec, decision 1). `./scripts/install-v4.sh` does the link, migration and seed.
+
+## Compare and capture
+
+```bash
+./scripts/init.sh && ./scripts/v4.sh start           # October RS on 8080, October v4 on 8081
+mise exec -- python3 scripts/check-v4.py              # F06 contract checks, side by side
+mise exec -- python3 scripts/capture-v4.py --all      # rewrite tests/fixtures/*/expected
+(cd php/october && mise exec -- php artisan octoberrs:demo-seed)   # the checks store messages
+```
+
+Normalizations and stripped values: `docs/qa/test-plan.md`.
 
 ## Run
 

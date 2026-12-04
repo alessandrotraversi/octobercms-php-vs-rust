@@ -29,7 +29,7 @@ export SERVER_PORT="$PORT"
 export APP_URL="${APP_URL:-http://127.0.0.1:$PORT}"
 export DATABASE_URL="${DATABASE_URL:-sqlite://$ROOT/$DATABASE?mode=rwc}"
 export SESSION_DRIVER="${SESSION_DRIVER:-cookie}"
-BIN="rust/target/release/october-rs"
+BIN="${CARGO_TARGET_DIR:-rust/target}/release/october-rs"   # honours CARGO_TARGET_DIR
 
 if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
   echo "init.sh: october-rs already running (pid $(cat "$PID_FILE")) on port $PORT"

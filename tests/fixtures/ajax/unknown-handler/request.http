@@ -1,0 +1,11 @@
+GET /contact
+
+###
+POST /contact
+X-Requested-With: XMLHttpRequest
+X-AJAX-HANDLER: contactForm::onSend
+X-AJAX-PARTIALS: contact/result
+X-AJAX-FLASH: 1
+X-XSRF-TOKEN: {{xsrf}}
+
+name=x

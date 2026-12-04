@@ -28,7 +28,10 @@
   holds its absolute path. Install steps: `php/README.md` (PHP and Composer from mise; on macOS the PHP build needs the Homebrew build dependencies listed there first).
 - `./scripts/v4.sh start|stop|status` serves it with `php artisan serve` on `OCTOBER_V4_PORT` (default 8081),
   for captures only; the benchmark uses nginx + PHP-FPM (ADR 0014).
-- Used only to capture fixtures and for the benchmark; same SQLite data as October RS.
+- Used only to capture fixtures and for the benchmark; same rows as October RS, loaded from `shared/seed/demo-posts.json`
+  by the twin plugin's `php artisan octoberrs:demo-seed` (F06).
+- Side-by-side check: `mise exec -- python3 scripts/check-v4.py`; captures: `mise exec -- python3 scripts/capture-v4.py --all`
+  (normalizations in `docs/qa/test-plan.md`).
 
 ## Local services (Docker Compose) — ADR 0022
 

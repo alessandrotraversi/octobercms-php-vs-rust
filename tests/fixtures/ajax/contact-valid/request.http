@@ -1,0 +1,11 @@
+GET /contact
+
+###
+POST /contact
+X-Requested-With: XMLHttpRequest
+X-AJAX-HANDLER: contactForm::onSubmit
+X-AJAX-PARTIALS: contact/result
+X-AJAX-FLASH: 1
+X-XSRF-TOKEN: {{xsrf}}
+
+name=Ann%20Lee&email=ann%40example.com&message=Hello%20from%20the%20capture
