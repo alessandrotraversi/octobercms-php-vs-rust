@@ -13,11 +13,19 @@ RUN=(mise exec --)   # PHP and Composer from mise.toml (ADR 0017)
 step() { printf '\n==> %s\n' "$*"; }
 
 step "Checking PHP and Composer from mise"
-"${RUN[@]}" php -v | head -1
-"${RUN[@]}" composer -V | head -1
+"${RUN[@]}" php -r 'echo "PHP ", PHP_VERSION, PHP_EOL;'
+"${RUN[@]}" composer --version --no-ansi 2>/dev/null | sed -n 1p
+# Read the module list once: `php -m | grep -q` breaks under pipefail (grep exits early, php gets SIGPIPE).
+MODULES="$("${RUN[@]}" php -m)"
+MISSING=()
 for ext in pdo_sqlite curl openssl mbstring zip gd SimpleXML; do
-  "${RUN[@]}" php -m | grep -qix "$ext" || { echo "install-v4.sh: PHP extension $ext is missing (php/README.md)" >&2; exit 1; }
+  grep -qix "$ext" <<<"$MODULES" || MISSING+=("$ext")
 done
+if [ "${#MISSING[@]}" -gt 0 ]; then
+  echo "install-v4.sh: PHP extensions missing: ${MISSING[*]} (php/README.md)" >&2
+  exit 1
+fi
+echo "PHP extensions: pdo_sqlite curl openssl mbstring zip gd SimpleXML"
 
 if [ -f "$V4/artisan" ]; then
   step "October is already in php/october (skipping download)"
@@ -61,7 +69,8 @@ else
 fi
 
 step "Activating the demo theme"
-if (cd "$V4" && "${RUN[@]}" php artisan list theme 2>/dev/null | grep -q 'theme:use'); then
+THEME_COMMANDS="$(cd "$V4" && "${RUN[@]}" php artisan list theme 2>/dev/null || true)"
+if grep -q 'theme:use' <<<"$THEME_COMMANDS"; then
   (cd "$V4" && "${RUN[@]}" php artisan theme:use demo) || echo "    activate 'demo' in the backend: Settings → Front-end theme"
 else
   echo "    no theme:use command here; activate 'demo' in the backend: Settings → Front-end theme"
