@@ -48,7 +48,25 @@ impl Node {
 /// brackets or an operator with a missing operand.
 pub fn rewrite(source: &str) -> Result<String, String> {
     let nodes = parse(source)?;
-    render_items(&nodes, false)
+    let rendered = render_items(&nodes, false)?;
+    // Operands may be repeated and whitespace around them is dropped: turn line breaks between
+    // tokens into spaces, then put the source's line breaks back at the end, so the translated
+    // template keeps the line count that error locations rely on (F03 source map).
+    let mut out = String::with_capacity(rendered.len());
+    for tok in tokens(&rendered) {
+        let text = &rendered[tok.range.clone()];
+        if tok.kind == Kind::Space {
+            out.push_str(&text.replace('\n', " "));
+        } else {
+            out.push_str(text);
+        }
+    }
+    let (have, want) = (out.matches('\n').count(), source.matches('\n').count());
+    if have > want {
+        return Err("a repeated operand spans several lines".to_owned());
+    }
+    out.extend(std::iter::repeat_n('\n', want - have));
+    Ok(out)
 }
 
 fn parse(source: &str) -> Result<Vec<Node>, String> {
@@ -340,6 +358,13 @@ mod tests {
             ok("c ? a ?? 1 : 2"),
             "((a if a is defined and a is not none else 1) if c else 2)"
         );
+    }
+
+    #[test]
+    fn line_breaks_are_kept() {
+        let out = ok("a\n ?\n b\n : c");
+        assert_eq!(out.matches('\n').count(), 3);
+        assert!(out.starts_with("(b if a else c)"));
     }
 
     #[test]
