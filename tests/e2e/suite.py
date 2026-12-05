@@ -173,9 +173,10 @@ def browser_checks(edition, results):
     host = os.environ.get("E2E_HOST", HOSTS[edition])
     axe = Axe()
     with sync_playwright() as p:
+        # Google Chrome when installed; otherwise Playwright's Chromium (run.sh installs it).
         channel = os.environ.get("E2E_CHROME_CHANNEL", "chrome")
         executable = os.environ.get("E2E_CHROME")
-        launch = {"executable_path": executable} if executable else {"channel": channel}
+        launch = {"executable_path": executable} if executable else {"channel": channel} if channel else {}
         browser = p.chromium.launch(**launch, headless=True,
                                     args=["--host-resolver-rules=MAP *.octoberbench.localhost 127.0.0.1"])
         for path, want in PAGES.items():
@@ -226,8 +227,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     started = time.time()
     results = []
-    http_checks(opts.edition, opts.pods, out, results)
-    browser_checks(opts.edition, results)
+    try:
+        http_checks(opts.edition, opts.pods, out, results)
+    except Exception as error:  # a crash is a failed check, never a missing record
+        check(results, "HTTP checks ran", False, f"{type(error).__name__}: {error}", {"error": repr(error)})
+    try:
+        browser_checks(opts.edition, results)
+    except Exception as error:
+        check(results, "browser checks ran", False, f"{type(error).__name__}: {str(error).splitlines()[0]}", {"error": str(error)[:2000]})
     record = {"edition": opts.edition, "pods": opts.pods, "seconds": round(time.time() - started, 1), "checks": results}
     (out / f"{opts.edition}-{opts.pods}.json").write_text(json.dumps(record, indent=1) + "\n")
     return 0 if all(r["ok"] for r in results) else 1

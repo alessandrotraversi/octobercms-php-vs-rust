@@ -13,6 +13,15 @@ if [ ! -x "$VENV/bin/python" ]; then
   "$VENV/bin/pip" install --quiet -r "$ROOT/tests/e2e/requirements.txt"
 fi
 
+# Google Chrome if installed, otherwise Playwright's own Chromium (downloaded once, about 150 MB).
+if [ -d "/Applications/Google Chrome.app" ]; then
+  export E2E_CHROME_CHANNEL=chrome
+else
+  export E2E_CHROME_CHANNEL=""
+  step "No Google Chrome in /Applications: installing Playwright's Chromium (once)"
+  "$VENV/bin/python" -m playwright install chromium
+fi
+
 OUT="tests/e2e/reports/$(date -u +%F)"
 if [ -e "$OUT" ]; then n=2; while [ -e "${OUT}-${n}" ]; do n=$((n + 1)); done; OUT="${OUT}-${n}"; fi
 mkdir -p "$OUT"

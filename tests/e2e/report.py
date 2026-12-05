@@ -83,7 +83,9 @@ def main(directory):
     for f in failures:
         print(f"\nFAIL {f['check']} ({f['edition']}, {f['pods']} pod(s)): {f['detail']}")
         print(json.dumps(f["failure"], indent=1)[:1500])
-    print(f"\n{len(failures)} failure(s); report: {out / 'report.md'}")
+    for combo in missing:
+        print(f"\nMISSING {combo}: the suite wrote no record for it (see the run log)")
+    print(f"\n{len(failures)} failure(s), {len(missing)} missing combination(s); report: {out / 'report.md'}")
     return 1 if failures or missing else 0
 
 
