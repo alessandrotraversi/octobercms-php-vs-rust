@@ -4,10 +4,12 @@
 # MariaDB statements and connections per request, DNS and TCP connect time to MariaDB, the size of the
 # sessions table and whether the cache folders are writable. Writes .pids/php-profile.txt (no Secrets).
 #
-# Usage: scripts/k8s/php-profile.sh [requests]   (default 100; deploy php first: deploy.sh php 1)
+# Usage: scripts/k8s/php-profile.sh [requests] [concurrency]
+#        (defaults 100 and 10; deploy php first: deploy.sh php 1)
 # shellcheck disable=SC2016  # the single-quoted programs run inside the pods
 source "$(dirname "$0")/lib.sh"
 N="${1:-100}"
+C="${2:-10}"
 NS=octoberbench-php
 mkdir -p .pids
 exec > >(tee .pids/php-profile.txt) 2>&1
@@ -19,9 +21,13 @@ pod="$(kubectl -n "$NS" get pods -l app=october-v4 -o name 2>/dev/null | head -1
 fpm() { kubectl -n "$NS" exec -i "$pod" -c php-fpm -- "$@"; }
 db_status() {
   kubectl -n octoberbench-db exec mariadb-0 -- sh -c \
-    'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" -N -e "SHOW GLOBAL STATUS WHERE Variable_name IN (\"Questions\",\"Com_select\",\"Com_insert\",\"Com_update\",\"Com_delete\",\"Connections\",\"Slow_queries\")"'
+    'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" -N -e "SHOW GLOBAL STATUS WHERE Variable_name IN (\"Questions\",\"Com_select\",\"Com_insert\",\"Com_update\",\"Com_delete\",\"Connections\",\"Slow_queries\",\"Innodb_row_lock_waits\",\"Innodb_row_lock_time\")"'
 }
 cpu_usec() { fpm sh -c 'grep "^usage_usec" /sys/fs/cgroup/cpu.stat | cut -d" " -f2'; }
+db_deltas() {   # $1 before, $2 after, $3 requests
+  paste <(printf '%s\n' "$1") <(printf '%s\n' "$2") |
+    awk -v n="$3" '{ printf "MariaDB %-22s per request: %.2f\n", $1, ($4 - $2) / n }'
+}
 
 step "pod ${pod#pod/}"
 kubectl -n "$NS" get "$pod" -o wide
@@ -62,8 +68,7 @@ run_sequential() {   # $1 label, $2 keep-cookie (1|0)
     $w[0], $w[intdiv($n, 2)], $w[intdiv($n * 9, 10)], $w[$n - 1]);' -- "$N" "$2"
   cpu1="$(cpu_usec)"; after_db="$(db_status)"
   awk -v n="$N" -v c0="$cpu0" -v c1="$cpu1" 'BEGIN { printf "php-fpm container CPU ms per request: %.1f (includes the PHP client loop)\n", (c1 - c0) / 1000 / n }'
-  paste <(printf '%s\n' "$before_db") <(printf '%s\n' "$after_db") |
-    awk -v n="$N" '{ printf "MariaDB %-13s per request: %.2f\n", $1, ($4 - $2) / n }'
+  db_deltas "$before_db" "$after_db" "$N"
 }
 
 step "warm-up (20 requests, not measured)"
@@ -73,6 +78,46 @@ step "sequential requests to / (one at a time, from inside the pod)"
 run_sequential "no cookie" 0
 echo
 run_sequential "cookie" 1
+
+step "concurrent requests to / ($C at a time, without cookies, like the benchmark)"
+say "The client (curl_multi, one process) runs in the same container as php-fpm."
+before_db="$(db_status)"; cpu0="$(cpu_usec)"
+throttled0="$(fpm sh -c 'grep "^throttled_usec" /sys/fs/cgroup/cpu.stat | cut -d" " -f2')"
+fpm php -r '
+$n = (int) $argv[1]; $c = (int) $argv[2]; $mh = curl_multi_init(); $started = []; $w = []; $sent = 0;
+$add = function () use ($mh, &$started, &$sent) {
+  $h = curl_init("http://127.0.0.1:8080/");
+  curl_setopt_array($h, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ["Host: october-v4.localhost"], CURLOPT_FORBID_REUSE => true]);
+  curl_multi_add_handle($mh, $h); $started[(int) $h] = hrtime(true); $sent++;
+};
+$start = hrtime(true);
+for ($k = 0; $k < $c; $k++) $add();
+do {
+  curl_multi_exec($mh, $running);
+  while ($info = curl_multi_info_read($mh)) {
+    $h = $info["handle"]; $w[] = (hrtime(true) - $started[(int) $h]) / 1e6;
+    curl_multi_remove_handle($mh, $h); curl_close($h);
+    if ($sent < $n) $add();
+  }
+  if ($running) curl_multi_select($mh, 0.05);
+} while ($running || $sent < $n || count($w) < $n);
+$secs = (hrtime(true) - $start) / 1e9; sort($w); $m = count($w);
+printf("%d requests in %.1f s: %.1f req/s\nwall ms per request: min %.1f  median %.1f  p90 %.1f  max %.1f\n",
+  $m, $secs, $m / $secs, $w[0], $w[intdiv($m, 2)], $w[intdiv($m * 9, 10)], $w[$m - 1]);' -- "$((N * 3))" "$C"
+cpu1="$(cpu_usec)"; after_db="$(db_status)"
+throttled1="$(fpm sh -c 'grep "^throttled_usec" /sys/fs/cgroup/cpu.stat | cut -d" " -f2')"
+awk -v n="$((N * 3))" -v c0="$cpu0" -v c1="$cpu1" -v t0="${throttled0:-0}" -v t1="${throttled1:-0}" \
+  'BEGIN { printf "php-fpm container CPU ms per request: %.1f; CPU throttled: %.0f ms\n", (c1 - c0) / 1000 / n, (t1 - t0) / 1000 }'
+db_deltas "$before_db" "$after_db" "$((N * 3))"
+
+step "CPUs: Docker VM and the node running the pod"
+docker info --format '{{.NCPU}} CPUs in the Docker VM' 2>/dev/null || true
+kubectl top nodes 2>/dev/null || true
+
+step "sessions table indexes"
+kubectl -n octoberbench-db exec mariadb-0 -- sh -c \
+  'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" -e "SHOW INDEX FROM october_v4.sessions"' 2>/dev/null \
+  | awk '{ print $3, $5 }' || echo "(no sessions table)"
 
 step "sessions table"
 kubectl -n octoberbench-db exec mariadb-0 -- sh -c \
