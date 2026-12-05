@@ -14,6 +14,7 @@ data:
   ACTIVE_THEME: demo
   CMS_ROUTE_CACHE: "true"
   CMS_ASSET_CACHE: "true"
+  CMS_TWIG_CACHE: "true"
   # CSRF protection, explicitly on (October's documented setting; its default is also on).
   ENABLE_CSRF: "true"
   DB_CONNECTION: mysql

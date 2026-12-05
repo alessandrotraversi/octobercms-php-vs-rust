@@ -4,6 +4,9 @@
 # THIS IMAGE CONTAINS OCTOBER CMS (licensed): push it only to the local k3d registry (scripts/k8s/build.sh).
 ARG PHP_IMAGE
 ARG NGINX_IMAGE
+ARG COMPOSER_IMAGE
+
+FROM ${COMPOSER_IMAGE} AS composer
 
 FROM ${PHP_IMAGE} AS fpm
 RUN apt-get update \
@@ -20,10 +23,16 @@ COPY --chown=www-data:www-data php/october/ ./
 RUN rm -rf themes/demo plugins/octoberrs/demo themes/october-demo auth.json .env
 COPY --chown=www-data:www-data themes/demo/ themes/demo/
 COPY --chown=www-data:www-data php/plugins/octoberrs/demo/ plugins/octoberrs/demo/
-RUN mkdir -p storage/app storage/cms storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/temp \
- && chown -R www-data:www-data storage
+# October's documented production steps (docs.octobercms.com/4.x/setup/web-server-config.html,
+# "Improving Performance"): an optimized class map here; `october:optimize` when the container
+# starts, because it caches configuration that comes from the pod's environment and Secrets.
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+RUN composer dump-autoload --optimize --no-dev --no-scripts \
+ && mkdir -p storage/app storage/cms storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/temp bootstrap/cache \
+ && chown -R www-data:www-data storage bootstrap/cache vendor/composer
 USER www-data
 EXPOSE 9000
+CMD ["sh", "-c", "php artisan october:optimize && exec php-fpm"]
 
 FROM ${NGINX_IMAGE} AS nginx
 COPY php/docker/nginx.conf /etc/nginx/conf.d/default.conf

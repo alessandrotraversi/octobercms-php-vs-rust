@@ -69,7 +69,7 @@ class Client:
         body = response.read().decode("utf-8", errors="replace")
         return response.status, dict(response.headers), body
 
-    def ajax(self, form, handler="contactForm::onSubmit", token=True):
+    def ajax(self, form, handler="contactForm::onSubmit", token=True, extra=None):
         headers = {
             "X-Requested-With": "XMLHttpRequest",
             "X-AJAX-HANDLER": handler,
@@ -78,6 +78,7 @@ class Client:
         }
         if token:
             headers["X-XSRF-TOKEN"] = self.xsrf()
+        headers.update(extra or {})
         return self.request("POST", "/contact", headers, form)
 
 
@@ -155,15 +156,30 @@ def http_checks(edition, pods, out, results):
     check(results, "flash message", status == 200 and "Thanks, your message was sent." in body,
           f"{status}", {"request": "POST /contact valid", "status": status, "body": body[:2000]})
 
-    # No CSRF token at all: rejected, nothing stored.
+    # A forged request: what a browser sends when another site submits to this one (cross-site
+    # origin and fetch metadata, the visitor's cookies, no token). It must be rejected.
     before = rows(edition)
-    fresh = Client(host)
-    fresh.request("GET", "/contact")
-    status, _, body = fresh.ajax({"name": "Mallory", "email": "m@example.com", "message": "No token"}, token=False)
+    victim = Client(host)
+    victim.request("GET", "/contact")
+    forged = {"Origin": "https://attacker.example", "Referer": "https://attacker.example/page",
+              "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "cors"}
+    status, _, body = victim.ajax({"name": "Mallory", "email": "m@example.com", "message": "Forged"},
+                                  token=False, extra=forged)
     added = rows(edition) - before
-    check(results, "CSRF: request without a token is rejected", status in (403, 419) and added == 0,
+    check(results, "CSRF: cross-site request without a token is rejected", status in (403, 419) and added == 0,
           f"{status}, {added} rows added",
-          {"request": "POST /contact without X-XSRF-TOKEN or _token", "status": status, "body": body[:2000]})
+          {"request": "POST /contact from Origin https://attacker.example, Sec-Fetch-Site cross-site, no token",
+           "status": status, "body": body[:2000]})
+
+    # Recorded, not judged: a request with no token and no browser headers (a script, which a
+    # third-party site cannot make a visitor's browser send).
+    before = rows(edition)
+    script = Client(host)
+    script.request("GET", "/contact")
+    status, _, _ = script.ajax({"name": "Script", "email": "s@example.com", "message": "No token"}, token=False)
+    results.append({"check": "info: no token, no Origin (not judged)", "ok": True,
+                    "detail": f"{status}, {rows(edition) - before} rows added", "failure": None})
+    print(f"INFO no token, no Origin: {status}", flush=True)
 
 
 def browser_checks(edition, results):

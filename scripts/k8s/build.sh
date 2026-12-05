@@ -29,10 +29,10 @@ build() {   # build <image name> <dockerfile> [target] [build args...]
 }
 
 if [ "$what" = php ] || [ "$what" = all ]; then
-  require_pinned PHP_IMAGE NGINX_IMAGE
+  require_pinned PHP_IMAGE NGINX_IMAGE COMPOSER_IMAGE
   [ -f php/october/artisan ] || die "no October install in php/october (see php/README.md)"
-  build october-v4-fpm php/Dockerfile fpm --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}"
-  build october-v4-nginx php/Dockerfile nginx --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}"
+  build october-v4-fpm php/Dockerfile fpm --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
+  build october-v4-nginx php/Dockerfile nginx --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
 fi
 if [ "$what" = rust ] || [ "$what" = all ]; then
   require_pinned RUST_IMAGE RUNTIME_IMAGE

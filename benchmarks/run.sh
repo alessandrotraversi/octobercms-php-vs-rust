@@ -95,6 +95,11 @@ for edition in "${EDITIONS[@]}"; do
     "$ROOT/scripts/k8s/deploy.sh" "$edition" "$pods" >"$OUT/deploy-${edition}-${pods}.log" 2>&1 \
       || { tail -30 "$OUT/deploy-${edition}-${pods}.log" >&2; die "deploy ${edition} ${pods} failed"; }
     fair="$(fairness "$ns" "$app" "$other_ns" "$other")"
+    # metrics-server reports new pods after a scrape or two: wait until every pod has a sample.
+    for _ in $(seq 1 30); do
+      [ "$(kubectl -n "$ns" top pods -l "app=${app}" --no-headers 2>/dev/null | wc -l | tr -d ' ')" -ge "$pods" ] && break
+      sleep 5
+    done
     for page in "${PAGES[@]}"; do
       for c in "${CONCURRENCY[@]}"; do
         for run in $(seq 1 "$RUNS"); do

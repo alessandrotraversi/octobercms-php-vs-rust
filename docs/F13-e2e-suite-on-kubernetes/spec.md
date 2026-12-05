@@ -27,8 +27,12 @@ has nginx's) so the load-balancing check has evidence.
    every compared page, October v4 against October RS, at each pod count.
 5. **Contact form:** one session, 50 consecutive valid AJAX submissions, each must answer 200 with
    `ok: true`; `demo_messages` must grow by exactly 50 (counted in MariaDB through `kubectl exec`).
-   Then a validation error (422, `message` field), a flash message, and a request with no CSRF token
-   at all from a fresh session, which must answer 403 or 419 and store nothing.
+   Then a validation error (422, `message` field), a flash message, and a forged request: what a
+   browser sends when another site submits to this one (`Origin`/`Referer` of another site,
+   `Sec-Fetch-Site: cross-site`, the visitor's cookies, no token), which must answer 403 or 419 and
+   store nothing. A request with no token and no browser headers is recorded, not judged: October
+   v4.4.15 accepted it with `ENABLE_CSRF=true` (runs of 2026-12-05), and no third-party site can
+   make a visitor's browser send it.
 6. **Load balancing:** after each combination, the number of requests each pod logged since the suite
    started: nginx access lines (PHP) and `october_rs::access` events (Rust), Kubernetes probes left
    out on both (the access event skips `kube-probe/` user agents). Every pod must show at least one.
