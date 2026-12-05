@@ -207,9 +207,9 @@
       "status": "in_progress",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F13-e2e-suite-on-kubernetes/eval-report-2026-12-05T03-45-49Z.md",
       "started_at": "2026-12-05T01:00:00Z",
-      "updated_at": "2026-12-05T01:20:00Z",
+      "updated_at": "2026-12-05T03:45:49Z",
       "completed_at": null
     },
     "F14": {
