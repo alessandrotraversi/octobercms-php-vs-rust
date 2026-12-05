@@ -55,3 +55,12 @@ Markdown.
 python3 -I benchmarks/report.py benchmarks/results/<date>-k3d --check   # page and Markdown match the records
 python3 -I benchmarks/compare.py benchmarks/results/<a>-k3d benchmarks/results/<b>-k3d   # within 10%
 ```
+
+## When an edition looks slow
+
+`scripts/k8s/php-profile.sh [requests]` sends requests one at a time from inside a running October v4 pod
+(no load generator, no queueing). It reports the wall time and the php-fpm CPU time per request,
+MariaDB statements and connections per request, DNS and TCP connect time to MariaDB, the sessions
+table size and whether the cache folders are writable, with and without a session cookie (`oha`
+sends none). Output in `.pids/php-profile.txt`. Read it before a full run: a wall time far above the
+CPU time means the request is waiting on something, not computing.
