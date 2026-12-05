@@ -9,6 +9,8 @@ rust = { version = "1.99", components = ["clippy", "rustfmt"] }
 php = "8.4.28"
 # MCP servers (.mcp.json) run through npx.
 node = "22"
+# E2E suite (tests/e2e/, F13): Playwright for Python in .venv-e2e.
+python = "3.12"
 # Cargo tools used by the quality gates and the benchmark.
 "cargo:cargo-deny" = "latest"
 "cargo:cargo-audit" = "latest"

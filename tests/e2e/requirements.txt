@@ -1,0 +1,3 @@
+# F13 E2E suite (tests/e2e/run.sh installs these into .venv-e2e with the Python from mise.toml).
+playwright==1.65.3
+axe-playwright-python==0.1.10

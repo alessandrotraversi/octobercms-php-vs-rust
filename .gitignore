@@ -28,3 +28,6 @@ private/
 .DS_Store
 *.log
 __pycache__/
+
+# E2E suite Python environment (tests/e2e/run.sh)
+.venv-e2e/

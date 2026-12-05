@@ -25,6 +25,7 @@ Adding one needs a line here with the reason.
 | N2 | Replace the origin `http://127.0.0.1:<port>` in absolute URLs with `{{origin}}` | The two editions run on different ports |
 | N3 | Compare the `{% framework %}` and `{% styles %}`/`{% scripts %}` output by the asset names, not by the full URL | October serves its AJAX framework from its own module path; October RS serves Larajax from `/october-rs/larajax/` (ADR 0010) |
 | N4 | AJAX JSON compared as parsed JSON, key order ignored | JSON key order carries no meaning |
+| N6 | Replace the edition's own origin (`http://php.octoberbench.localhost`, `http://rust.octoberbench.localhost`) with `{{origin}}` | In the cluster each edition has its own ingress host (F13) |
 | N5 | Ignore the HTTP reason phrase (`422 Unprocessable Content` vs `Unprocessable Entity`) | It comes from the web server, not from October |
 
 ## Running the comparison

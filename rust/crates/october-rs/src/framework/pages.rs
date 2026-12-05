@@ -10,6 +10,20 @@ use crate::ajax;
 use crate::render::{NOT_FOUND_BODY, Reply};
 
 pub async fn page(request: Request) -> Response {
+    // Kubernetes probes are not visitors: they are left out of the access log.
+    let probe = request
+        .header("user-agent")
+        .is_some_and(|agent| agent.starts_with("kube-probe/"));
+    let response = serve(request).await;
+    // One access line per page or AJAX request, inside the framework's request span (method,
+    // path, id). The E2E suite reads it to see that every pod served requests (F13, ADR 0020).
+    if !probe {
+        tracing::info!(target: "october_rs::access", status = response.status().as_u16(), "served");
+    }
+    response
+}
+
+async fn serve(request: Request) -> Response {
     let Some(engine) = super::theme::engine() else {
         return (StatusCode::NOT_FOUND, NOT_FOUND_BODY).into_response();
     };
