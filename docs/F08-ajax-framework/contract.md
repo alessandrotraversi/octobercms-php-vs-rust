@@ -98,7 +98,10 @@ Each gate must pass for the feature to be considered ready.
 - given: a page using `{% framework %}` and `{% framework extras %}`
 - when: `framework_tags_point_at_the_vendored_client` runs
 - then:
-  - the tags point at `/october-rs/larajax/3.1.0/framework.min.js` and `framework-bundle.min.js`
+  - `{% framework %}` outputs a script tag pointing at `/october-rs/larajax/3.1.0/framework.js`
+  - `{% framework extras %}` outputs a script tag pointing at `/october-rs/larajax/3.1.0/framework-bundle.js`
+  - the line after that script tag is `<link rel="stylesheet" property="stylesheet" href="/october-rs/larajax/3.1.0/framework-extras.css">`
+- notes: parity case PAR-AJAX-06 in `docs/product/parity/ajax.md`
 
 ## HTTP API
 

@@ -59,9 +59,11 @@ Each gate must pass for the feature to be considered ready.
 - then:
   - `every pod served requests` is ✓ for 2 and 3 pods, each pod with a count above 0
 
-#### `E2E-CSRF-01` — no token
+#### `E2E-CSRF-01` — forged cross-site form post
 - then:
-  - `CSRF: request without a token is rejected` is ✓ in all six columns
+  - `CSRF: forged cross-site form post runs nothing` is ✓ in all six columns
+  - its detail shows 0 rows added in all six columns
+  - the `info: AJAX without a token …` rows are present and are not judged
 
 #### `E2E-UI-01` — console and accessibility
 - then:
