@@ -204,13 +204,13 @@
         "F10",
         "F12"
       ],
-      "status": "in_progress",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F13-e2e-suite-on-kubernetes/eval-report-2026-12-05T03-45-49Z.md",
+      "report_path": "docs/F13-e2e-suite-on-kubernetes/eval-report-2026-12-05T04-00-16Z.md",
       "started_at": "2026-12-05T01:00:00Z",
-      "updated_at": "2026-12-05T03:45:49Z",
-      "completed_at": null
+      "updated_at": "2026-12-05T04:00:16Z",
+      "completed_at": "2026-12-05T04:00:16Z"
     },
     "F14": {
       "name": "Twig Coverage for October v4 Themes",
