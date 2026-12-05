@@ -6,6 +6,7 @@
 source "$(dirname "$0")/lib.sh"
 
 edition="${1:-}" replicas="${2:-}"
+[[ "${FPM_MAX_CHILDREN:-8}" =~ ^[1-9][0-9]?$ ]] || die "FPM_MAX_CHILDREN must be a number from 1 to 99"
 case "$edition" in php|rust) ;; *) die "usage: $0 php|rust 0|1|2|3" ;; esac
 case "$replicas" in 0|1|2|3) ;; *) die "usage: $0 php|rust 0|1|2|3" ;; esac
 use_context

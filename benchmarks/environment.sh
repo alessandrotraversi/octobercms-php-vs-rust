@@ -15,7 +15,7 @@ mise_tools="$(sed -n '/^\[tools\]/,/^\[/p' mise.toml | grep -E '^[a-z"]' || :)"
 MODEL="$(sys hw.model)" CPU="$(sys machdep.cpu.brand_string)" MEM="$(sys hw.memsize)" \
 NCPU="$(sys hw.ncpu)" OS="$(sw_vers -productVersion 2>/dev/null || uname -sr)" \
 DOCKER="$docker_info" K3D="$k3d_version" NODES="$nodes" IMAGES="$images" MISE="$mise_tools" \
-TAG="$tag" COMMAND="$command" COMMIT="$(git rev-parse HEAD)" IMAGES_ENV="$(cat deploy/images.env)" \
+FPM="${FPM_MAX_CHILDREN:-8}" TAG="$tag" COMMAND="$command" COMMIT="$(git rev-parse HEAD)" IMAGES_ENV="$(cat deploy/images.env)" \
 python3 -I - <<'PY'
 import json, os
 docker = json.loads(os.environ["DOCKER"])
@@ -39,6 +39,7 @@ print(json.dumps({
     "running_images": images,
     "base_images": env("IMAGES_ENV").splitlines(),
     "image_tag": env("TAG"),
+    "php_fpm_max_children": int(env("FPM")),
     "commit": env("COMMIT"),
     "mise_tools": env("MISE").splitlines(),
     "command": env("COMMAND"),

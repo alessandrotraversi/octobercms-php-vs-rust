@@ -25,6 +25,9 @@ data:
   CACHE_STORE: file
   QUEUE_CONNECTION: sync
   LOG_CHANNEL: stderr
+  # php-fpm workers (php/docker/fpm.conf); replaced by scripts/k8s/lib.sh render from
+  # FPM_MAX_CHILDREN in the environment, default 8.
+  FPM_MAX_CHILDREN: "FPM_MAX_CHILDREN_VALUE"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -42,6 +45,9 @@ spec:
     metadata:
       labels:
         app: october-v4
+      annotations:
+        # A new worker count changes the pod template, so the pods restart and read it.
+        octoberbench/fpm-max-children: "FPM_MAX_CHILDREN_VALUE"
     spec:
       automountServiceAccountToken: false
       nodeSelector:

@@ -64,3 +64,7 @@ MariaDB statements and connections per request, DNS and TCP connect time to Mari
 table size and whether the cache folders are writable, with and without a session cookie (`oha`
 sends none). Output in `.pids/php-profile.txt`. Read it before a full run: a wall time far above the
 CPU time means the request is waiting on something, not computing.
+
+The php-fpm worker count is `FPM_MAX_CHILDREN` (default 8), read by `scripts/k8s/deploy.sh` and
+recorded in each run's environment as `php_fpm_max_children`. To compare counts, rebuild once
+(`scripts/k8s/build.sh php`) and run, for example, `FPM_MAX_CHILDREN=2 benchmarks/run.sh --quick`.
