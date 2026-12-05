@@ -50,6 +50,13 @@ nodes="$(kubectl -n "$ns" get pods -l "app=${deploy}" -o jsonpath='{range .items
 [ "$nodes" -eq "$replicas" ] || die "${replicas} pods on ${nodes} nodes; expected one pod per agent node"
 
 step "Checking http://${host}/"
-code="$(curl -s -o /dev/null -w '%{http_code}' --resolve "${host}:80:127.0.0.1" "http://${host}/")"
+# Right after a rollout the ingress may still route to the old pod's endpoint (Traefik answers 502/504)
+# for a few seconds: retry for up to 30 s, then fail with the last status.
+for _ in $(seq 15); do
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve "${host}:80:127.0.0.1" "http://${host}/")"
+  [ "$code" = 200 ] && break
+  say "GET http://${host}/ -> ${code}; retrying"
+  sleep 2
+done
 [ "$code" = 200 ] || die "GET http://${host}/ returned ${code}"
 say "GET http://${host}/ -> 200 (${replicas} pods on ${nodes} nodes)"

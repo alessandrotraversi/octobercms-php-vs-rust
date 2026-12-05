@@ -1,0 +1,211 @@
+{
+ "edition": "php",
+ "pods": 2,
+ "seconds": 7.9,
+ "checks": [
+  {
+   "check": "status /",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /about",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /blog",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /blog/2",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /blog/post/demo-post-01",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /contact",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /legacy",
+   "ok": true,
+   "detail": "200 (expected 200)",
+   "failure": null
+  },
+  {
+   "check": "status /no-such-page",
+   "ok": true,
+   "detail": "404 (expected 404)",
+   "failure": null
+  },
+  {
+   "check": "status /blog/post/no-such-post",
+   "ok": true,
+   "detail": "404 (expected 404)",
+   "failure": null
+  },
+  {
+   "check": "50 contact submissions",
+   "ok": true,
+   "detail": "50/50 succeeded, 50 rows added",
+   "failure": null
+  },
+  {
+   "check": "validation error",
+   "ok": true,
+   "detail": "422, invalid fields ['message']",
+   "failure": null
+  },
+  {
+   "check": "flash message",
+   "ok": true,
+   "detail": "200",
+   "failure": null
+  },
+  {
+   "check": "CSRF: forged cross-site form post runs nothing",
+   "ok": true,
+   "detail": "200, 0 rows added",
+   "failure": null
+  },
+  {
+   "check": "info: AJAX without a token, no Origin (not judged)",
+   "ok": true,
+   "detail": "200, 1 rows added",
+   "failure": null
+  },
+  {
+   "check": "info: AJAX without a token, cross-site Origin (not judged)",
+   "ok": true,
+   "detail": "200, 1 rows added",
+   "failure": null
+  },
+  {
+   "check": "console /",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /about",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /about",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /blog",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /blog",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /blog/2",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /blog/2",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /blog/post/demo-post-01",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /blog/post/demo-post-01",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /contact",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /contact",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /legacy",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /legacy",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /no-such-page",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /no-such-page",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "console /blog/post/no-such-post",
+   "ok": true,
+   "detail": "0 console error(s)",
+   "failure": null
+  },
+  {
+   "check": "axe /blog/post/no-such-post",
+   "ok": true,
+   "detail": "0 serious/critical violation(s)",
+   "failure": null
+  },
+  {
+   "check": "browser contact form",
+   "ok": true,
+   "detail": "field error, result partial and flash shown without a reload",
+   "failure": null
+  }
+ ]
+}
