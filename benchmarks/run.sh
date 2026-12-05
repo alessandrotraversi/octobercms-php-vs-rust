@@ -71,7 +71,11 @@ for pod in json.loads(os.environ["PODS_JSON"])["items"]:
         r, l = c["resources"].get("requests", {}), c["resources"].get("limits", {})
         req["cpu_m"] += cpu(r.get("cpu", "0")); req["mem_mib"] += mem(r.get("memory", "0"))
         lim["cpu_m"] += cpu(l.get("cpu", "0")); lim["mem_mib"] += mem(l.get("memory", "0"))
-    images = {s["image"]: s.get("imageID", "") for s in pod.get("status", {}).get("containerStatuses", [])}
+    # The image each container asked for (spec), with the digest it runs (status.imageID). Not
+    # status.image: when two tags hold the same image (a cached build), containerd reports the
+    # first tag it pulled, e.g. an older commit's tag for an unchanged october-rs image.
+    ids = {s["name"]: s.get("imageID", "") for s in pod.get("status", {}).get("containerStatuses", [])}
+    images = {c["image"]: ids.get(c["name"], "") for c in pod["spec"]["containers"]}
     pods.append({"name": pod["metadata"]["name"], "node": pod["spec"].get("nodeName"),
                  "requests": req, "limits": lim, "images": images,
                  "guaranteed": req == lim and req == {"cpu_m": 1000, "mem_mib": 1024.0}})
@@ -87,6 +91,7 @@ cpu_snapshot() {   # cpu_snapshot <ns> <app>
   local pod containers c usage total t0 t1
   for pod in $(kubectl -n "$1" get pods -l "app=$2" \
       -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.deletionTimestamp}{"\n"}{end}' | awk 'NF == 1 { print $1 }'); do
+  (   # every pod at once, so the snapshots of all pods are taken at nearly the same moment
     containers="$(kubectl -n "$1" get pod "$pod" -o jsonpath='{.spec.containers[*].name}')"
     t0="$(python3 -I -c 'import time; print(time.time_ns() // 1000)')" total=0
     for c in $containers; do
@@ -95,7 +100,9 @@ cpu_snapshot() {   # cpu_snapshot <ns> <app>
     done
     t1="$(python3 -I -c 'import time; print(time.time_ns() // 1000)')"
     echo "$pod $(( (t0 + t1) / 2 )) $total"
+  ) &
   done
+  wait
 }
 
 # `kubectl top` every 5 s for the edition's pods (memory; CPU is kept as a cross-check), until the
@@ -144,8 +151,17 @@ for edition in "${EDITIONS[@]}"; do
           samples="$(mktemp)" sentinel="$(mktemp)"
           ( sleep "${WARMUP%s}"; sample "$ns" "$app" "$sentinel" "$samples" ) &
           sampler=$!
-          ( sleep "${WARMUP%s}"; cpu_snapshot "$ns" "$app" | sed 's/^/start /'
-            sleep "${DURATION%s}"; cpu_snapshot "$ns" "$app" | sed 's/^/end /' ) >"${samples}.cpu" &
+          # The CPU window starts when the job prints OCTOBERBENCH_MEASURE_START (warm-up done) and
+          # ends DURATION later. Timing it from `kubectl wait` instead started it ~2 s late, so the
+          # window ran past the load and diluted the CPU (663m measured for a saturated PHP pod).
+          ( for _ in $(seq 1 $(( (${WARMUP%s} + 120) * 5 ))); do
+              kubectl -n "$NS_LOAD" logs "job/${name}" 2>/dev/null | grep -q '^OCTOBERBENCH_MEASURE_START$' && break
+              sleep 0.2
+            done
+            window_start="$(python3 -I -c 'import time; print(time.time())')"
+            cpu_snapshot "$ns" "$app" | sed 's/^/start /'
+            sleep "$(python3 -I -c 'import sys, time; print(max(0.0, float(sys.argv[1]) + float(sys.argv[2]) - time.time()))' "$window_start" "${DURATION%s}")"
+            cpu_snapshot "$ns" "$app" | sed 's/^/end /' ) >"${samples}.cpu" &
           cpu_window=$!
           wait_s=$(( ${WARMUP%s} + ${DURATION%s} + 120 ))
           status=complete
