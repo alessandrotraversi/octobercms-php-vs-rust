@@ -74,15 +74,21 @@ def load(directory):
     return records
 
 
-def per_pod_usage(samples):
+def per_pod_usage(record):
+    """Mean CPU per pod over the measured window (cgroup snapshots; older records: metrics-server
+    samples) and the highest memory sample of any pod."""
     by_pod = {}
-    for s in samples:
+    for s in record["samples"]:
         by_pod.setdefault(s["pod"], []).append(s)
-    if not by_pod:
+    window = record.get("cpu_window_m") or {}
+    if window:
+        cpu = list(window.values())
+    elif by_pod:
+        cpu = [statistics.mean(x["cpu_m"] for x in v) for v in by_pod.values()]
+    else:
         return None
-    cpu = [statistics.mean(x["cpu_m"] for x in v) for v in by_pod.values()]
     mem = [max(x["mem_mib"] for x in v) for v in by_pod.values()]
-    return {"cpu_m_mean": round(statistics.mean(cpu)), "mem_mib_max": round(max(mem), 1)}
+    return {"cpu_m_mean": round(statistics.mean(cpu)), "mem_mib_max": round(max(mem), 1) if mem else None}
 
 
 def summarize(records):
@@ -102,7 +108,7 @@ def summarize(records):
             rps = [r["oha"]["summary"]["requestsPerSec"] for r in valid]
             p50 = [r["oha"]["latencyPercentiles"]["p50"] * 1000 for r in valid]
             p99 = [r["oha"]["latencyPercentiles"]["p99"] * 1000 for r in valid]
-            usage = [u for u in (per_pod_usage(r["samples"]) for r in valid) if u]
+            usage = [u for u in (per_pod_usage(r) for r in valid) if u]
             cell.update({
                 "rps_median": round(statistics.median(rps), 1),
                 "rps_runs": [round(x, 1) for x in rps],
@@ -110,7 +116,7 @@ def summarize(records):
                 "p99_ms_median": round(statistics.median(p99), 2),
                 "error_rate_max": max(error_rate(r["oha"])[0] for r in valid),
                 "cpu_m_per_pod": round(statistics.median(u["cpu_m_mean"] for u in usage)) if usage else None,
-                "mem_mib_per_pod": max(u["mem_mib_max"] for u in usage) if usage else None,
+                "mem_mib_per_pod": max((u["mem_mib_max"] for u in usage if u["mem_mib_max"] is not None), default=None),
             })
         summary.append(cell)
     index = {(c["edition"], c["pods"], c["page"], c["concurrency"]): c for c in summary}
@@ -127,8 +133,11 @@ def fmt(value, digits=0):
     return f"{value:,.{digits}f}"
 
 
-def markdown(directory, env, summary):
+def markdown(directory, env, summary, records=()):
     m, d = env["machine"], env["docker"]
+    # Images of the pods that served the runs (recorded per run, after each deploy); older results
+    # only have the snapshot environment.sh took before the first deploy.
+    served = sorted({image for r in records for pod in r.get("fairness", {}).get("pods", []) for image in pod.get("images", {})})
     lines = [
         f"# Benchmark results: {directory.name}",
         "",
@@ -143,7 +152,9 @@ def markdown(directory, env, summary):
         "- Nodes: " + "; ".join(f"{n['name']} ({'app' if n['app'] else ', '.join(n['roles']) or 'server'}, {n['kubelet']}, {n['containerd']})" for n in env["nodes"]),
         f"- Image tag: `{env['image_tag']}` (commit `{env['commit']}`)",
         "- Base images (`deploy/images.env`): " + ", ".join(f"`{line}`" for line in env["base_images"] if "=" in line and not line.startswith("#")),
-        "- Running images: " + ", ".join(f"`{k}`" for k in sorted(env["running_images"])),
+        ("- Images of the pods measured: " + ", ".join(f"`{k}`" for k in served)) if served else
+        ("- Running images (before the first deploy): " + ", ".join(f"`{k}`" for k in sorted(env["running_images"]))),
+        f"- php-fpm workers per October v4 pod: {env.get('php_fpm_max_children', 8)} (static pool)",
         "- `mise.toml`: " + ", ".join(f"`{t}`" for t in env["mise_tools"]),
         "",
         "## Commands",
@@ -155,7 +166,9 @@ def markdown(directory, env, summary):
         "```",
         "",
         "Per run: oha on the server node through Traefik, warm-up then measured window; per pod 1 CPU and",
-        "1 GiB (requests = limits); the other edition at 0 pods; data reseeded at every deploy.",
+        "1 GiB (requests = limits); the other edition at 0 pods; data reseeded at every deploy. CPU m/pod:",
+        "each pod's cgroup CPU time over the measured window (all its containers), mean of the pods;",
+        "Mem MiB/pod: the highest metrics-server sample.",
         "",
         "## Results (medians of valid runs)",
         "",
@@ -298,7 +311,7 @@ def main(argv):
     summary = summarize(records)
     outputs = {
         directory / "summary.json": json.dumps(summary, indent=1) + "\n",
-        directory.with_suffix(".md"): markdown(directory, env, summary),
+        directory.with_suffix(".md"): markdown(directory, env, summary, records),
     }
     site_path = Path(argv[argv.index("--site") + 1]).resolve() if "--site" in argv else SITE
     if "--no-site" not in argv:

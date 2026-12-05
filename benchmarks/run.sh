@@ -39,7 +39,9 @@ STARTED="$(date -u +%FT%TZ)"
 say "Benchmark ${STARTED}, tag ${TAG}, results in ${OUT}"
 
 # The environment, recorded once (read by benchmarks/report.py for the results Markdown).
-"$ROOT/benchmarks/environment.sh" "$TAG" "$0 $*" >"$OUT/environment.json"
+COMMAND="$0 $*"
+[ -n "${FPM_MAX_CHILDREN:-}" ] && COMMAND="FPM_MAX_CHILDREN=${FPM_MAX_CHILDREN} ${COMMAND}"
+"$ROOT/benchmarks/environment.sh" "$TAG" "$COMMAND" >"$OUT/environment.json"
 
 page_id() { case "$1" in /) echo home ;; *) local p="${1#/}"; echo "${p//\//-}" ;; esac; }
 
@@ -61,20 +63,43 @@ def mem(v):  # "1Gi", "896Mi" -> MiB
 pods = []
 import os
 for pod in json.loads(os.environ["PODS_JSON"])["items"]:
+    if pod["metadata"].get("deletionTimestamp"):   # a pod of the previous rollout, terminating
+        continue
     req = {"cpu_m": 0, "mem_mib": 0.0}
     lim = {"cpu_m": 0, "mem_mib": 0.0}
     for c in pod["spec"]["containers"]:
         r, l = c["resources"].get("requests", {}), c["resources"].get("limits", {})
         req["cpu_m"] += cpu(r.get("cpu", "0")); req["mem_mib"] += mem(r.get("memory", "0"))
         lim["cpu_m"] += cpu(l.get("cpu", "0")); lim["mem_mib"] += mem(l.get("memory", "0"))
+    images = {s["image"]: s.get("imageID", "") for s in pod.get("status", {}).get("containerStatuses", [])}
     pods.append({"name": pod["metadata"]["name"], "node": pod["spec"].get("nodeName"),
-                 "requests": req, "limits": lim,
+                 "requests": req, "limits": lim, "images": images,
                  "guaranteed": req == lim and req == {"cpu_m": 1000, "mem_mib": 1024.0}})
 print(json.dumps({"other_edition_pods": int(sys.argv[1]), "pods": pods}))
 PY
 }
 
-# `kubectl top` every 5 s for the edition's pods, until the sentinel file disappears.
+# CPU time used so far by each running pod of the edition, read from its containers' cgroups
+# (usage_usec in cpu.stat): `<pod> <unix time in microseconds> <usage µs summed over containers>`.
+# Two snapshots, at the start and the end of the measured window, give each pod's CPU over exactly
+# that window; metrics-server averages are too coarse for windows of 10-30 s.
+cpu_snapshot() {   # cpu_snapshot <ns> <app>
+  local pod containers c usage total t0 t1
+  for pod in $(kubectl -n "$1" get pods -l "app=$2" \
+      -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.metadata.deletionTimestamp}{"\n"}{end}' | awk 'NF == 1 { print $1 }'); do
+    containers="$(kubectl -n "$1" get pod "$pod" -o jsonpath='{.spec.containers[*].name}')"
+    t0="$(python3 -I -c 'import time; print(time.time_ns() // 1000)')" total=0
+    for c in $containers; do
+      usage="$(kubectl -n "$1" exec "$pod" -c "$c" -- cat /sys/fs/cgroup/cpu.stat 2>/dev/null | awk '$1 == "usage_usec" { print $2 }')"
+      total=$((total + ${usage:-0}))
+    done
+    t1="$(python3 -I -c 'import time; print(time.time_ns() // 1000)')"
+    echo "$pod $(( (t0 + t1) / 2 )) $total"
+  done
+}
+
+# `kubectl top` every 5 s for the edition's pods (memory; CPU is kept as a cross-check), until the
+# sentinel file disappears.
 sample() {   # sample <ns> <app> <sentinel> <output>
   while [ -f "$3" ]; do
     kubectl -n "$1" top pods -l "app=$2" --no-headers 2>/dev/null | sed "s/^/$(date +%s) /" >>"$4" || :
@@ -119,17 +144,20 @@ for edition in "${EDITIONS[@]}"; do
           samples="$(mktemp)" sentinel="$(mktemp)"
           ( sleep "${WARMUP%s}"; sample "$ns" "$app" "$sentinel" "$samples" ) &
           sampler=$!
+          ( sleep "${WARMUP%s}"; cpu_snapshot "$ns" "$app" | sed 's/^/start /'
+            sleep "${DURATION%s}"; cpu_snapshot "$ns" "$app" | sed 's/^/end /' ) >"${samples}.cpu" &
+          cpu_window=$!
           wait_s=$(( ${WARMUP%s} + ${DURATION%s} + 120 ))
           status=complete
           kubectl -n "$NS_LOAD" wait --for=condition=complete "job/${name}" --timeout="${wait_s}s" >/dev/null || status=failed
-          rm -f "$sentinel"; wait "$sampler" 2>/dev/null || :
+          rm -f "$sentinel"; wait "$sampler" 2>/dev/null || :; wait "$cpu_window" 2>/dev/null || :
           load_node="$(kubectl -n "$NS_LOAD" get pods -l "job-name=${name}" -o jsonpath='{.items[0].spec.nodeName}')"
           kubectl -n "$NS_LOAD" logs "job/${name}" >"${samples}.oha" 2>&1 || :
           EDITION="$edition" PODS="$pods" PAGE="$page" CONC="$c" RUN="$run" STATUS="$status" \
           WARMUP="$WARMUP" DURATION="$DURATION" TAG="$TAG" HOST="$host" LOAD_NODE="$load_node" \
           SERVER_NODE="$SERVER_NODE" FAIR="$fair" \
-            python3 -I "$ROOT/benchmarks/collect.py" "${samples}.oha" "$samples" >"$OUT/${name}.json"
-          rm -f "$samples" "${samples}.oha"
+            python3 -I "$ROOT/benchmarks/collect.py" "${samples}.oha" "$samples" "${samples}.cpu" >"$OUT/${name}.json"
+          rm -f "$samples" "${samples}.oha" "${samples}.cpu"
           kubectl -n "$NS_LOAD" delete job "$name" --wait=false >/dev/null
         done
       done

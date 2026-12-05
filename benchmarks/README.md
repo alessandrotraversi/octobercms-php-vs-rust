@@ -65,6 +65,12 @@ table size and whether the cache folders are writable, with and without a sessio
 sends none). Output in `.pids/php-profile.txt`. Read it before a full run: a wall time far above the
 CPU time means the request is waiting on something, not computing.
 
-The php-fpm worker count is `FPM_MAX_CHILDREN` (default 8), read by `scripts/k8s/deploy.sh` and
+The php-fpm worker count is `FPM_MAX_CHILDREN` (default 2), read by `scripts/k8s/deploy.sh` and
 recorded in each run's environment as `php_fpm_max_children`. To compare counts, rebuild once
-(`scripts/k8s/build.sh php`) and run, for example, `FPM_MAX_CHILDREN=2 benchmarks/run.sh --quick`.
+(`scripts/k8s/build.sh php`) and run, for example, `FPM_MAX_CHILDREN=4 benchmarks/run.sh --quick`.
+
+Why 2: October v4 is CPU-bound in this setup (about 7 ms of CPU per page alone, no waiting on
+MariaDB, `php-profile.sh` of 2026-12-05). Each pod has 0.9 CPU for php-fpm; with 8 workers the CPU
+goes into contention and throttling. Quick runs on `/` at concurrency 10, 1 pod: 2 workers 137.6
+req/s (p99 94 ms), 4 workers 119.8 req/s, 8 workers 73.1 req/s. Two workers per CPU is the
+common sizing for CPU-bound PHP and the fairest setting found for October v4.

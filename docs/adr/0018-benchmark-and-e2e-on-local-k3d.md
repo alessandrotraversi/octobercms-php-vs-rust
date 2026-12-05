@@ -40,7 +40,7 @@ k3d cluster create octoberbench --servers 1 --agents 3 \
 
 | Edition | Pod | Resources per pod (requests = limits, QoS Guaranteed) |
 | --- | --- | --- |
-| PHP (October v4) | `php-fpm` container (PHP version = `mise.toml` pin, OPcache on, debug off) + `nginx` sidecar speaking FastCGI | 1 CPU and 1 GiB in total: php-fpm 900m / 896Mi, nginx 100m / 128Mi |
+| PHP (October v4) | `php-fpm` container (PHP version = `mise.toml` pin, OPcache on, debug off) + `nginx` sidecar speaking FastCGI | 1 CPU and 1 GiB in total: php-fpm 900m / 896Mi (static pool of 2 workers, `FPM_MAX_CHILDREN`; see `benchmarks/README.md`), nginx 100m / 128Mi |
 | Rust (October RS) | `october-rs` container, release build | 1 CPU and 1 GiB |
 
 - Both editions sit behind the same Traefik ingress: `php.octoberbench.localhost`,

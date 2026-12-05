@@ -75,5 +75,5 @@ render() {
       -e "s#IMAGE_FPM#${REGISTRY_IN_CLUSTER}/october-v4-fpm:${TAG:-none}#g" \
       -e "s#IMAGE_NGINX#${REGISTRY_IN_CLUSTER}/october-v4-nginx:${TAG:-none}#g" \
       -e "s#IMAGE_OHA#${REGISTRY_IN_CLUSTER}/octoberbench-oha:${TAG:-none}#g" \
-      -e "s#\"\{0,1\}FPM_MAX_CHILDREN_VALUE\"\{0,1\}#\"${FPM_MAX_CHILDREN:-8}\"#g"
+      -e "s#\"\{0,1\}FPM_MAX_CHILDREN_VALUE\"\{0,1\}#\"${FPM_MAX_CHILDREN:-2}\"#g"
 }

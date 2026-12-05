@@ -1,6 +1,6 @@
 """Builds the JSON record of one benchmark run (F11). Called by benchmarks/run.sh.
 
-    python3 -I benchmarks/collect.py <oha output file> <kubectl top samples file>
+    python3 -I benchmarks/collect.py <oha output file> <kubectl top samples file> <cgroup CPU snapshots file>
 
 Run parameters come from environment variables set by run.sh. The record keeps oha's own JSON
 untouched under "oha" and adds what the run checked: fairness, the load generator's node and the
@@ -26,7 +26,27 @@ def parse_samples(path):
     return samples
 
 
-def main(oha_path, samples_path):
+def cpu_window(path):
+    """Each pod's CPU over the measured window, in millicores, from two cgroup snapshots.
+
+    Lines: `start|end <pod> <unix µs> <usage µs>`. A pod without both snapshots is left out."""
+    snaps = {}
+    try:
+        with open(path) as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) == 4:
+                    snaps.setdefault(parts[1], {})[parts[0]] = (int(parts[2]), int(parts[3]))
+    except OSError:
+        return {}
+    window = {}
+    for pod, s in snaps.items():
+        if "start" in s and "end" in s and s["end"][0] > s["start"][0] and s["end"][1] >= s["start"][1]:
+            window[pod] = round((s["end"][1] - s["start"][1]) / (s["end"][0] - s["start"][0]) * 1000)
+    return window
+
+
+def main(oha_path, samples_path, cpu_path=None):
     text = open(oha_path).read()
     start = text.find("{")
     try:
@@ -49,6 +69,7 @@ def main(oha_path, samples_path):
         "server_node": os.environ["SERVER_NODE"],
         "fairness": json.loads(os.environ["FAIR"]),
         "samples": parse_samples(samples_path),
+        "cpu_window_m": cpu_window(cpu_path) if cpu_path else {},
         "problem": problem if os.environ["STATUS"] == "complete" else f"job {os.environ['STATUS']}",
         "oha": oha,
         "oha_output_tail": None if oha else text[-2000:],
@@ -58,4 +79,4 @@ def main(oha_path, samples_path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

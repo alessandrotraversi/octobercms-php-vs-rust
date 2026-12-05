@@ -26,7 +26,7 @@ data:
   QUEUE_CONNECTION: sync
   LOG_CHANNEL: stderr
   # php-fpm workers (php/docker/fpm.conf); replaced by scripts/k8s/lib.sh render from
-  # FPM_MAX_CHILDREN in the environment, default 8.
+  # FPM_MAX_CHILDREN in the environment, default 2 (benchmarks/README.md).
   FPM_MAX_CHILDREN: "FPM_MAX_CHILDREN_VALUE"
 ---
 apiVersion: apps/v1
