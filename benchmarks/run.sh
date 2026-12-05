@@ -19,6 +19,17 @@ if $QUICK; then
 else
   PODS=(1 2 3) PAGES=("/" "/blog" "/blog/post/demo-post-01" "/about") CONCURRENCY=(10 50 100) RUNS=3 WARMUP=10s DURATION=30s
 fi
+# Narrower runs for checks (results are not the published benchmark), space-separated lists:
+#   BENCH_EDITIONS="php" BENCH_PODS="1 2 3" BENCH_PAGES="/" BENCH_CONCURRENCY="50" BENCH_RUNS=1
+# shellcheck disable=SC2206  # word splitting is the point
+{
+  [ -n "${BENCH_EDITIONS:-}" ] && EDITIONS=($BENCH_EDITIONS)
+  [ -n "${BENCH_PODS:-}" ] && PODS=($BENCH_PODS)
+  [ -n "${BENCH_PAGES:-}" ] && PAGES=($BENCH_PAGES)
+  [ -n "${BENCH_CONCURRENCY:-}" ] && CONCURRENCY=($BENCH_CONCURRENCY)
+  [ -n "${BENCH_RUNS:-}" ] && RUNS="$BENCH_RUNS"
+  :
+}
 NS_LOAD=octoberbench-load
 
 use_context
@@ -41,6 +52,9 @@ say "Benchmark ${STARTED}, tag ${TAG}, results in ${OUT}"
 # The environment, recorded once (read by benchmarks/report.py for the results Markdown).
 COMMAND="$0 $*"
 [ -n "${FPM_MAX_CHILDREN:-}" ] && COMMAND="FPM_MAX_CHILDREN=${FPM_MAX_CHILDREN} ${COMMAND}"
+for var in BENCH_RUNS BENCH_CONCURRENCY BENCH_PAGES BENCH_PODS BENCH_EDITIONS; do
+  [ -n "${!var:-}" ] && COMMAND="${var}=\"${!var}\" ${COMMAND}"
+done
 "$ROOT/benchmarks/environment.sh" "$TAG" "$COMMAND" >"$OUT/environment.json"
 
 page_id() { case "$1" in /) echo home ;; *) local p="${1#/}"; echo "${p//\//-}" ;; esac; }

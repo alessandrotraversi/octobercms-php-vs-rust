@@ -74,3 +74,11 @@ MariaDB, `php-profile.sh` of 2026-12-05). Each pod has 0.9 CPU for php-fpm; with
 goes into contention and throttling. Quick runs on `/` at concurrency 10, 1 pod: 2 workers 137.6
 req/s (p99 94 ms), 4 workers 119.8 req/s, 8 workers 73.1 req/s. Two workers per CPU is the
 common sizing for CPU-bound PHP and the fairest setting found for October v4.
+
+## Sessions
+
+Both editions keep the session in an encrypted cookie (ADR 0020, amended 2026-12-05). With database
+sessions October v4 inserted a session row on every page view and slowed down as the table grew
+(runs `2026-12-05-k3d-3` and `-4`, not published). For a narrower check than the full benchmark,
+`benchmarks/run.sh` reads `BENCH_EDITIONS`, `BENCH_PODS`, `BENCH_PAGES`, `BENCH_CONCURRENCY` and
+`BENCH_RUNS` (space-separated lists), and records them in the command.

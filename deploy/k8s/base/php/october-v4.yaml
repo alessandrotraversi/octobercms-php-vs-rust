@@ -21,7 +21,9 @@ data:
   DB_HOST: mariadb.octoberbench-db.svc.cluster.local
   DB_PORT: "3306"
   DB_DATABASE: october_v4
-  SESSION_DRIVER: database
+  # Encrypted cookie sessions with the shared APP_KEY, like October RS (ADR 0020 amendment): no
+  # per-request session row in MariaDB, so neither edition writes to the database on a page view.
+  SESSION_DRIVER: cookie
   CACHE_STORE: file
   QUEUE_CONNECTION: sync
   LOG_CHANNEL: stderr
