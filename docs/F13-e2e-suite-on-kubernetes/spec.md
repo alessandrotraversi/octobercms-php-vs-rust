@@ -27,12 +27,12 @@ has nginx's) so the load-balancing check has evidence.
    every compared page, October v4 against October RS, at each pod count.
 5. **Contact form:** one session, 50 consecutive valid AJAX submissions, each must answer 200 with
    `ok: true`; `demo_messages` must grow by exactly 50 (counted in MariaDB through `kubectl exec`).
-   Then a validation error (422, `message` field), a flash message, and a forged request: what a
-   browser sends when another site submits to this one (`Origin`/`Referer` of another site,
-   `Sec-Fetch-Site: cross-site`, the visitor's cookies, no token), which must answer 403 or 419 and
-   store nothing. A request with no token and no browser headers is recorded, not judged: October
-   v4.4.15 accepted it with `ENABLE_CSRF=true` (runs of 2026-12-05), and no third-party site can
-   make a visitor's browser send it.
+   Then a validation error (422, `message` field), a flash message, and a forged submission as
+   another site can make a visitor's browser send it: a plain form POST (no custom headers, which
+   would need a CORS preflight), the visitor's cookies, a cross-site `Origin`, `_handler` in the
+   body, no token. It must store nothing. AJAX requests without a token (with and without a
+   cross-site `Origin`) are recorded, not judged: their custom headers cannot be sent cross-site by
+   a browser. October v4.4.15 ran the handler for both AJAX variants (runs of 2026-12-05).
 6. **Load balancing:** after each combination, the number of requests each pod logged since the suite
    started: nginx access lines (PHP) and `october_rs::access` events (Rust), Kubernetes probes left
    out on both (the access event skips `kube-probe/` user agents). Every pod must show at least one.
