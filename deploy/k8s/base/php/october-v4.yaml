@@ -71,10 +71,9 @@ spec:
             limits:
               cpu: 900m
               memory: 896Mi
-          livenessProbe:
-            tcpSocket:
-              port: 9000
-            periodSeconds: 10
+          # No TCP probe: php-fpm listens on 127.0.0.1 only (FastCGI is never exposed to the
+          # cluster), so a probe on the pod IP is refused and would restart php-fpm in a loop.
+          # A dead master ends the container; nginx's readiness on / covers the application.
           securityContext:
             runAsUser: 33
             runAsGroup: 33
