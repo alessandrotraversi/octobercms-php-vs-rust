@@ -73,14 +73,15 @@ async fn ajax_reply(
 
 /// `GET /october-rs/larajax/{version}/{file}`: the vendored Larajax client (ADR 0010).
 pub async fn client(Params((version, file)): Params<(String, String)>) -> Response {
-    let body: &'static [u8] = match (version.as_str(), file.as_str()) {
-        (ajax::CLIENT_VERSION, "framework.min.js") => ajax::CLIENT_JS,
-        (ajax::CLIENT_VERSION, "framework-bundle.min.js") => ajax::CLIENT_BUNDLE_JS,
-        _ => return StatusCode::NOT_FOUND.into_response(),
+    let found = (version == ajax::CLIENT_VERSION)
+        .then(|| ajax::CLIENT_FILES.iter().find(|(name, ..)| *name == file))
+        .flatten();
+    let Some((_, content_type, body)) = found else {
+        return StatusCode::NOT_FOUND.into_response();
     };
     (StatusCode::OK, body.to_vec())
         .into_response()
-        .with_header("content-type", "text/javascript; charset=utf-8")
+        .with_header("content-type", *content_type)
         .with_header("cache-control", "public, max-age=31536000, immutable")
 }
 

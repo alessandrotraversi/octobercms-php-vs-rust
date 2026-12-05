@@ -1,0 +1,7 @@
+/* October RS: stylesheet that `{% framework extras %}` links, as October does (F13 observation).
+   Our own file. Larajax injects the styles of its flash messages, loader and progress bar itself;
+   this file only hides validation messages until Larajax marks them visible. */
+[data-validate-for]:not(.jax-visible),
+[data-validate-error]:not(.jax-visible) {
+    display: none;
+}

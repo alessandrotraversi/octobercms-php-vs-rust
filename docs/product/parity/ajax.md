@@ -40,8 +40,13 @@ OBSERVED difference: October v4.4.15 with its default configuration accepted an 
 
 ### PAR-AJAX-06 — `{% framework %}` / `{% framework extras %}`
 Expected: a script tag for the AJAX client; `extras` adds flash messages, loading indicators and
-validation display. October v4's exact URLs and markup UNVERIFIED; October RS serves the Larajax
-3.1.0 files `framework.min.js` / `framework-bundle.min.js`.
+validation display. OBSERVED (October v4.4.15, production, F13 E2E): `{% framework extras %}` prints
+`<script src="…/framework-bundle.js"></script>` and, on the next line,
+`<link rel="stylesheet" property="stylesheet" href="…/framework-extras.css">`. October RS prints the
+same tags with its own paths (N3 compares file names): Larajax 3.1.0's `framework.js` /
+`framework-bundle.js`, and its own `framework-extras.css` (October's stylesheet is not copied;
+ours only hides validation messages until Larajax shows them, as Larajax injects the rest).
+`{% framework %}` alone is UNVERIFIED (assumed `framework.js`).
 
 ### PAR-AJAX-07 — `contactForm::onSubmit` (ours, PRD F08)
 Expected: `name` 1–100, `email` valid ≤ 254 (Laravel's `email` rule: `a@b` passes, OBSERVED),

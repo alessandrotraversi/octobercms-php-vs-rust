@@ -88,7 +88,7 @@ fn every_page_renders_with_its_status() {
         "only the contact page loads JavaScript"
     );
     let contact = block_on(engine.reply("/contact", &store)).body;
-    assert!(contact.contains("<script src=\"https://brook-street.test/october-rs/larajax/3.1.0/framework-bundle.min.js\"></script></body>"));
+    assert!(contact.contains("<script src=\"https://brook-street.test/october-rs/larajax/3.1.0/framework-bundle.js\"></script>\n<link rel=\"stylesheet\" property=\"stylesheet\" href=\"https://brook-street.test/october-rs/larajax/3.1.0/framework-extras.css\"></body>"));
 }
 
 #[test]

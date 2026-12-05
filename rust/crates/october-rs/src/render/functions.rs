@@ -164,14 +164,26 @@ pub(super) fn register(env: &mut Environment<'static>, shared: &Arc<Shared>) {
         });
     }
     // `{% framework %}`: the vendored Larajax client; `extras` adds flash messages, loader and
-    // validator (the bundle). Flash messages for full page loads need sessions (deferred).
+    // validator (the bundle) and the extras stylesheet, as October v4 prints them (OBSERVED in
+    // production, F13). Flash messages for full page loads need sessions (deferred).
     let s = Arc::clone(shared);
     env.add_function("__framework", move |extras: Option<String>| {
-        let path = crate::ajax::client_path(extras.as_deref() == Some("extras"));
-        safe(format!(
-            "<script src=\"{}{path}\"></script>",
-            s.settings.base_url
-        ))
+        let base = &s.settings.base_url;
+        let script = |file: &str| {
+            format!(
+                "<script src=\"{base}{}\"></script>",
+                crate::ajax::client_path(file)
+            )
+        };
+        if extras.as_deref() == Some("extras") {
+            safe(format!(
+                "{}\n<link rel=\"stylesheet\" property=\"stylesheet\" href=\"{base}{}\">",
+                script("framework-bundle.js"),
+                crate::ajax::client_path("framework-extras.css")
+            ))
+        } else {
+            safe(script("framework.js"))
+        }
     });
     env.add_function("__flash", |_kind: Option<String>| {
         Value::from(Vec::<Value>::new())

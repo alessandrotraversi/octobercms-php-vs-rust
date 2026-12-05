@@ -132,7 +132,7 @@ fn start(debug: bool) -> Site {
     }
     let (status, head, body) = request(port, "GET", "/contact", &[], b"");
     assert_eq!(status, 200, "{body}");
-    assert!(body.contains(&format!("<script src=\"http://127.0.0.1:{port}/october-rs/larajax/3.1.0/framework-bundle.min.js\"></script>")), "{body}");
+    assert!(body.contains(&format!("<script src=\"http://127.0.0.1:{port}/october-rs/larajax/3.1.0/framework-bundle.js\"></script>")), "{body}");
     let jar = cookies(&head);
     let token = jar
         .iter()
@@ -279,5 +279,26 @@ fn handler_names_body_limit_and_production_messages() {
         )
         .0,
         404
+    );
+    // The names October v4 prints for `{% framework extras %}` (F13 observation).
+    let (status, _, bundle) = request(
+        site.port,
+        "GET",
+        "/october-rs/larajax/3.1.0/framework-bundle.js",
+        &[],
+        b"",
+    );
+    assert_eq!((status, bundle.len()), (200, 208_909));
+    let (status, head, _) = request(
+        site.port,
+        "GET",
+        "/october-rs/larajax/3.1.0/framework-extras.css",
+        &[],
+        b"",
+    );
+    assert_eq!(status, 200);
+    assert!(
+        head.to_lowercase().contains("content-type: text/css"),
+        "{head}"
     );
 }

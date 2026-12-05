@@ -16,17 +16,40 @@ use crate::theme::path::percent_decode;
 
 /// Larajax client version served by `{% framework %}`.
 pub const CLIENT_VERSION: &str = "3.1.0";
-pub const CLIENT_JS: &[u8] = include_bytes!("../../assets/larajax/3.1.0/framework.min.js");
-pub const CLIENT_BUNDLE_JS: &[u8] =
-    include_bytes!("../../assets/larajax/3.1.0/framework-bundle.min.js");
+/// The files served under `/october-rs/larajax/<version>/`: Larajax's own builds (MIT) and our
+/// extras stylesheet. The tags link `framework.js`, `framework-bundle.js` and
+/// `framework-extras.css`, the names October v4 prints (OBSERVED in production, F13); the minified
+/// builds stay available.
+pub const CLIENT_FILES: &[(&str, &str, &[u8])] = &[
+    (
+        "framework.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../assets/larajax/3.1.0/framework.js"),
+    ),
+    (
+        "framework-bundle.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../assets/larajax/3.1.0/framework-bundle.js"),
+    ),
+    (
+        "framework.min.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../assets/larajax/3.1.0/framework.min.js"),
+    ),
+    (
+        "framework-bundle.min.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../../assets/larajax/3.1.0/framework-bundle.min.js"),
+    ),
+    (
+        "framework-extras.css",
+        "text/css; charset=utf-8",
+        include_bytes!("../../assets/framework-extras.css"),
+    ),
+];
 
-/// URL path of the client script (`extras` = the bundle with flash messages, loader and validator).
-pub fn client_path(extras: bool) -> String {
-    let file = if extras {
-        "framework-bundle.min.js"
-    } else {
-        "framework.min.js"
-    };
+/// URL path of a client file.
+pub fn client_path(file: &str) -> String {
     format!("/october-rs/larajax/{CLIENT_VERSION}/{file}")
 }
 

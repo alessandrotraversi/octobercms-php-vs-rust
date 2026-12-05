@@ -1378,7 +1378,7 @@ mod tests {
         )]);
         assert_eq!(
             reply(&engine, "/").body,
-            "<script src=\"/october-rs/larajax/3.1.0/framework.min.js\"></script><script src=\"/october-rs/larajax/3.1.0/framework-bundle.min.js\"></script>"
+            "<script src=\"/october-rs/larajax/3.1.0/framework.js\"></script><script src=\"/october-rs/larajax/3.1.0/framework-bundle.js\"></script>\n<link rel=\"stylesheet\" property=\"stylesheet\" href=\"/october-rs/larajax/3.1.0/framework-extras.css\">"
         );
     }
 
