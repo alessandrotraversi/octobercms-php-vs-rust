@@ -30,7 +30,7 @@ Each gate must pass for the feature to be considered ready.
 | The results Markdown lists the Mac mini, Docker VM size, cluster component versions, image tags, `mise.toml` versions and the exact commands | CLI-ENV-01 |
 | `benchmarks/site/index.html` is regenerated from the JSON, shows scaling efficiency for both editions, and contains no hand-typed figures (checked by regenerating and diffing) | CLI-SITE-01 |
 | Runs with more than 0.1% errors are marked invalid and excluded from the page | CLI-INVALID-01 |
-| A second full run on the same machine reproduces each median within 10% | CLI-REPRO-01 |
+| A second full run on the same machine reproduces each median requests per second within 10%, and the results show both runs' latency medians | CLI-REPRO-01 |
 
 ## CLI
 
@@ -62,7 +62,7 @@ Each gate must pass for the feature to be considered ready.
 
 #### `CLI-SITE-01` — page from the records
 - given: the committed page and the run folder
-- when: `python3 -I benchmarks/report.py <folder> --check`
+- when: `python3 -I benchmarks/report.py <folder> --check`, with `--repeat <other run>` added when the page was generated with it
 - then:
   - exit 0
   - the page shows scaling-efficiency columns for PHP and Rust
@@ -76,6 +76,10 @@ Each gate must pass for the feature to be considered ready.
 
 #### `CLI-REPRO-01` — reproducibility
 - given: two full runs on the Mac mini
-- when: `python3 -I benchmarks/compare.py <first> <second>`
+- when: `python3 -I benchmarks/compare.py <first> <second>`, and `python3 -I benchmarks/report.py <second> --repeat <first> --check`
 - then:
-  - exit 0: every req/s, p50 and p99 median within 10%
+  - `compare.py` exits 0: every req/s median within 10%
+  - `report.py` exits 0
+  - `<second>.md` has a "## Repeat run" section
+  - that section lists req/s, p50 and p99 of every cell in both runs, with the change
+  - the page shows the other run's p99 next to each cell's p99

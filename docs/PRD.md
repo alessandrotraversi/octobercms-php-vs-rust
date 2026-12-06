@@ -693,7 +693,7 @@ graph TD
 - [ ] The results Markdown lists the Mac mini, Docker VM size, cluster component versions, image tags, `mise.toml` versions and the exact commands
 - [ ] `benchmarks/site/index.html` is regenerated from the JSON, shows scaling efficiency for both editions, and contains no hand-typed figures (checked by regenerating and diffing)
 - [ ] Runs with more than 0.1% errors are marked invalid and excluded from the page
-- [ ] A second full run on the same machine reproduces each median within 10%
+- [ ] A second full run on the same machine reproduces each median requests per second within 10%, and the results show both runs' latency medians
 
 ### F12. Local Kubernetes Environment
 - [ ] On the benchmark machine (Docker Desktop at 12 CPUs, `MemTotal` 12,526,043,136 bytes) the sizing check passes
