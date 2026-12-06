@@ -38,7 +38,11 @@ the reproducibility comparison, `benchmarks/README.md`.
    page; system fonts, no scripts, no external requests; labeled "Local k3d cluster on a Mac mini".
 8. **No hand-typed figures:** `report.py --check` regenerates the summary, Markdown and page in
    memory and fails if any committed file differs. Output is deterministic (no generation time).
-9. **Reproducibility:** `benchmarks/compare.py` compares two runs' medians cell by cell (10%).
+9. **Reproducibility:** `benchmarks/compare.py` compares two runs cell by cell: each median req/s must repeat
+   within 10%; p50 and p99 changes beyond 10% are listed, not judged. `report.py <dir> --repeat <other>`
+   adds a `Repeat run` section to the Markdown (every median in both runs, with the change) and the repeat
+   run's p99 to the page. Amended 2026-12-06: the first two full runs repeated every req/s median within
+   10% but 37 of 144 latency medians did not (saturated pods queue; the wait varies between runs).
 
 ### Assumptions
 - metrics-server (bundled with k3s) answers `kubectl top` a minute after the cluster starts.

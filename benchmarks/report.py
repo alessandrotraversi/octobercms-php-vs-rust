@@ -5,6 +5,8 @@
     python3 -I benchmarks/report.py benchmarks/results/<date>-k3d --check    regenerate in memory and
                                                                              fail if any output differs
     --site <path> writes the page elsewhere (tests).
+    --repeat <dir> adds a second full run of the same matrix: the Markdown gets a section comparing
+                   every median, the page the repeat run's p99 next to this run's.
 
 Outputs: <dir>/summary.json, <dir>.md, and benchmarks/site/index.html. Every figure on the page and
 in the Markdown comes from the run records; nothing is typed by hand. A run is invalid (and left out
@@ -29,6 +31,7 @@ PAGES = {
     "/about": "About: partials and Markdown content",
 }
 CHART_CONCURRENCY = 50
+REPRO_TOLERANCE = 0.10   # requests per second must repeat within this (PRD F11, compare.py)
 
 
 def error_rate(oha):
@@ -133,7 +136,47 @@ def fmt(value, digits=0):
     return f"{value:,.{digits}f}"
 
 
-def markdown(directory, env, summary, records=()):
+def change(a, b):
+    """Relative change from a to b, or None."""
+    return None if a is None or b is None or a == 0 else (b - a) / a
+
+
+def pct(value):
+    return "–" if value is None else f"{value:+.1%}"
+
+
+def repeat_section(directory, summary, other_dir, other):
+    """Markdown: every cell's medians in this run and the repeat run, with the change."""
+    index = {(c["edition"], c["pods"], c["page"], c["concurrency"]): c for c in other}
+    rps_changes = [change(c.get("rps_median"), index.get(k, {}).get("rps_median"))
+                   for c in summary for k in [(c["edition"], c["pods"], c["page"], c["concurrency"])]]
+    within = sum(1 for x in rps_changes if x is not None and abs(x) <= REPRO_TOLERANCE)
+    lines = [
+        f"## Repeat run: `{other_dir.name}`",
+        "",
+        f"The same matrix run on the same machine another time. Requests per second repeat within "
+        f"{REPRO_TOLERANCE:.0%} in {within} of {len(rps_changes)} cells. Latency medians are shown with",
+        "their change: with pods at their CPU limit, requests wait in queues and the wait varies between",
+        "runs more than throughput does.",
+        "",
+    ]
+    for page in sorted({c["page"] for c in summary}, key=lambda p: list(PAGES).index(p) if p in PAGES else 99):
+        lines += [f"### `{page}`", "",
+                  "| Edition | Pods | Concurrency | req/s | repeat | change | p50 ms | repeat | change | p99 ms | repeat | change |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for c in summary:
+            if c["page"] != page:
+                continue
+            o = index.get((c["edition"], c["pods"], c["page"], c["concurrency"]), {})
+            row = [c["edition"], str(c["pods"]), str(c["concurrency"])]
+            for key, digits in (("rps_median", 1), ("p50_ms_median", 2), ("p99_ms_median", 2)):
+                row += [fmt(c.get(key), digits), fmt(o.get(key), digits), pct(change(c.get(key), o.get(key)))]
+            lines.append("| " + " | ".join(row) + " |")
+        lines.append("")
+    return lines
+
+
+def markdown(directory, env, summary, records=(), repeat=None):
     m, d = env["machine"], env["docker"]
     # Images of the pods that served the runs (recorded per run, after each deploy); older results
     # only have the snapshot environment.sh took before the first deploy.
@@ -188,6 +231,8 @@ def markdown(directory, env, summary, records=()):
     invalid = [i for c in summary for i in c["invalid"]]
     lines += ["## Invalid runs", ""]
     lines += [f"- `{i['file']}`: {'; '.join(i['why'])}" for i in invalid] or ["None."]
+    if repeat:
+        lines += [""] + repeat_section(directory, summary, *repeat)
     lines += ["", "Laravel's own \"18x\" figure is Laravel's, not a result of this benchmark.", ""]
     return "\n".join(lines)
 
@@ -220,11 +265,14 @@ def bars(values, title, unit, digits):
     return "".join(out)
 
 
-def site(directory, env, summary):
+def site(directory, env, summary, repeat=None):
     index = {(c["edition"], c["pods"], c["page"], c["concurrency"]): c for c in summary}
+    again = {(c["edition"], c["pods"], c["page"], c["concurrency"]): c for c in repeat[1]} if repeat else {}
     concurrencies = sorted({c["concurrency"] for c in summary})
     chart_c = CHART_CONCURRENCY if CHART_CONCURRENCY in concurrencies else concurrencies[-1]
     sections = []
+    again_head = '<th colspan="2" scope="colgroup">p99 ms, repeat run</th>' if again else ""
+    again_sub = '<th scope="col">PHP</th><th scope="col">Rust</th>' if again else ""
     for page in sorted({c["page"] for c in summary}, key=lambda p: list(PAGES).index(p) if p in PAGES else 99):
         rps = {(p, e): index.get((e, p, page, chart_c), {}).get("rps_median") for e in EDITIONS for p in (1, 2, 3) if (e, p, page, chart_c) in index}
         p99 = {(p, e): index.get((e, p, page, chart_c), {}).get("p99_ms_median") for e in EDITIONS for p in (1, 2, 3) if (e, p, page, chart_c) in index}
@@ -234,22 +282,33 @@ def site(directory, env, summary):
                 cells = [index.get((e, p, page, c)) for e in EDITIONS]
                 if not any(cells):
                     continue
-                def col(key, digits):
-                    return "".join(f"<td>{fmt((cell or {}).get(key), digits)}</td>" for cell in cells)
-                rows.append(f"<tr><th scope='row'>{c}</th><td>{p}</td>{col('rps_median', 0)}{col('p99_ms_median', 1)}{col('scaling_efficiency', 2)}</tr>")
+                def col(key, digits, source=None):
+                    if source is None:
+                        return "".join(f"<td>{fmt((cell or {}).get(key), digits)}</td>" for cell in cells)
+                    return "".join(f"<td class='again'>{fmt(source.get((e, p, page, c), {}).get(key), digits)}</td>" for e in EDITIONS)
+                p99_again = col("p99_ms_median", 1, again) if again else ""
+                rows.append(f"<tr><th scope='row'>{c}</th><td>{p}</td>{col('rps_median', 0)}{col('p99_ms_median', 1)}{p99_again}{col('scaling_efficiency', 2)}</tr>")
         sections.append(f"""
 <section>
   <h2><code>{html.escape(page)}</code></h2>
   <p class="what">{html.escape(PAGES.get(page, ""))}</p>
   <div class="charts">{bars(rps, f"Requests per second, concurrency {chart_c}", "req/s", 0)}{bars(p99, f"p99 latency (ms), concurrency {chart_c}", "ms", 1)}</div>
   <div class="scroll"><table>
-    <thead><tr><th rowspan="2" scope="col">Concurrency</th><th rowspan="2" scope="col">Pods</th><th colspan="2" scope="colgroup">req/s</th><th colspan="2" scope="colgroup">p99 ms</th><th colspan="2" scope="colgroup">Scaling efficiency</th></tr>
-    <tr><th scope="col">PHP</th><th scope="col">Rust</th><th scope="col">PHP</th><th scope="col">Rust</th><th scope="col">PHP</th><th scope="col">Rust</th></tr></thead>
+    <thead><tr><th rowspan="2" scope="col">Concurrency</th><th rowspan="2" scope="col">Pods</th><th colspan="2" scope="colgroup">req/s</th><th colspan="2" scope="colgroup">p99 ms</th>{again_head}<th colspan="2" scope="colgroup">Scaling efficiency</th></tr>
+    <tr><th scope="col">PHP</th><th scope="col">Rust</th><th scope="col">PHP</th><th scope="col">Rust</th>{again_sub}<th scope="col">PHP</th><th scope="col">Rust</th></tr></thead>
     <tbody>{''.join(rows)}</tbody>
   </table></div>
 </section>""")
     invalid = sum(len(c["invalid"]) for c in summary)
     m, d = env["machine"], env["docker"]
+    repeat_note = ""
+    if repeat:
+        changes = [change(c.get("rps_median"), again.get((c["edition"], c["pods"], c["page"], c["concurrency"]), {}).get("rps_median")) for c in summary]
+        within = sum(1 for x in changes if x is not None and abs(x) <= REPRO_TOLERANCE)
+        repeat_note = (f"""
+    <p>Repeat full run, <code>benchmarks/results/{html.escape(repeat[0].name)}/</code>: requests per second
+    within {REPRO_TOLERANCE:.0%} in {within} of {len(changes)} cells. Its p99 is shown next to this run's: with pods at
+    their CPU limit, queueing makes latency vary between runs more than throughput.</p>""")
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -277,6 +336,7 @@ svg .axis {{ stroke:var(--rule); }} svg .php {{ fill:var(--php); }} svg .rust {{
 .scroll {{ overflow-x:auto; }}
 table {{ border-collapse:collapse; width:100%; margin:16px 0 8px; font:14px/1.4 ui-sans-serif,system-ui,sans-serif; font-variant-numeric:tabular-nums; }}
 th,td {{ padding:6px 8px; border-bottom:1px solid var(--rule); text-align:right; }}
+td.again {{ color:var(--muted); }}
 thead th {{ color:var(--muted); font-weight:600; }}
 footer {{ border-top:1px solid var(--rule); margin-top:32px; padding-top:16px; color:var(--muted); font-size:14px; }}
 code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em; }}
@@ -291,7 +351,7 @@ code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em
   {''.join(sections)}
   <footer>
     <p>Scaling efficiency = requests per second with n pods ÷ (n × requests per second with 1 pod).
-    Runs with more than 0.1% errors are invalid and not shown.</p>
+    Runs with more than 0.1% errors are invalid and not shown.</p>{repeat_note}
     <p>{html.escape(m["model"])}, {html.escape(m["cpu"])}; Docker VM {html.escape(str(d["vm_cpus"]))} CPUs; images <code>{html.escape(env["image_tag"])}</code>.
     Full environment and commands: <code>benchmarks/results/{html.escape(directory.name)}.md</code>.
     Generated from <code>benchmarks/results/{html.escape(directory.name)}/</code> by <code>benchmarks/report.py</code>.</p>
@@ -309,13 +369,17 @@ def main(argv):
     records = load(directory)
     env = json.loads((directory / "environment.json").read_text())
     summary = summarize(records)
+    repeat = None
+    if "--repeat" in argv:
+        other_dir = Path(argv[argv.index("--repeat") + 1]).resolve()
+        repeat = (other_dir, summarize(load(other_dir)))
     outputs = {
         directory / "summary.json": json.dumps(summary, indent=1) + "\n",
-        directory.with_suffix(".md"): markdown(directory, env, summary, records),
+        directory.with_suffix(".md"): markdown(directory, env, summary, records, repeat),
     }
     site_path = Path(argv[argv.index("--site") + 1]).resolve() if "--site" in argv else SITE
     if "--no-site" not in argv:
-        outputs[site_path] = site(directory, env, summary)
+        outputs[site_path] = site(directory, env, summary, repeat)
     if "--check" in argv:
         stale = [p for p, text in outputs.items() if not p.exists() or p.read_text() != text]
         for p in stale:

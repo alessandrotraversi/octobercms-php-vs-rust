@@ -53,7 +53,8 @@ Markdown.
 
 ```bash
 python3 -I benchmarks/report.py benchmarks/results/<date>-k3d --check   # page and Markdown match the records
-python3 -I benchmarks/compare.py benchmarks/results/<a>-k3d benchmarks/results/<b>-k3d   # within 10%
+python3 -I benchmarks/compare.py benchmarks/results/<a>-k3d benchmarks/results/<b>-k3d   # req/s within 10%
+python3 -I benchmarks/report.py benchmarks/results/<b>-k3d --repeat benchmarks/results/<a>-k3d   # page and Markdown with both runs
 ```
 
 ## When an edition looks slow
