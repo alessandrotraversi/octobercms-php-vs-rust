@@ -170,13 +170,13 @@
         "F10",
         "F12"
       ],
-      "status": "fail",
+      "status": "done",
       "cycles": 0,
-      "failure_reason": "1 contract item(s) failed; first: CLI-REPRO-01 — 37 of 144 p50/p99 medians differ >10% between runs (all req/s within 10%)",
-      "report_path": "docs/F11-benchmark-and-results-page/eval-report-2026-12-06T13-00-06Z.md",
+      "failure_reason": null,
+      "report_path": "docs/F11-benchmark-and-results-page/eval-report-2026-12-06T13-15-37Z.md",
       "started_at": "2026-12-04T22:00:00Z",
-      "updated_at": "2026-12-06T13:00:06Z",
-      "completed_at": null
+      "updated_at": "2026-12-06T13:15:37Z",
+      "completed_at": "2026-12-06T13:15:37Z"
     },
     "F12": {
       "name": "Local Kubernetes Environment",
