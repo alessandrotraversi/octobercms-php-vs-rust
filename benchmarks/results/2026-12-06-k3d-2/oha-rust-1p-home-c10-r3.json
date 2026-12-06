@@ -1,0 +1,189 @@
+{
+ "edition": "rust",
+ "pods": 1,
+ "page": "/",
+ "concurrency": 10,
+ "run": 3,
+ "warmup": "10s",
+ "duration": "30s",
+ "image_tag": "67c82d1",
+ "host": "rust.octoberbench.localhost",
+ "job_status": "complete",
+ "load_node": "k3d-octoberbench-server-0",
+ "server_node": "k3d-octoberbench-server-0",
+ "fairness": {
+  "other_edition_pods": 0,
+  "pods": [
+   {
+    "name": "october-rs-6f57cf4df8-cbhmp",
+    "node": "k3d-octoberbench-agent-2",
+    "requests": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "limits": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "images": {
+     "k3d-octoberbench-registry:5050/october-rs:67c82d1": "k3d-octoberbench-registry:5050/october-rs@sha256:1deba5c5a5b3b60eb340007e6d0f604352a53f7e680a2f149747263fbda09aad"
+    },
+    "guaranteed": true
+   }
+  ]
+ },
+ "samples": [
+  {
+   "t": 1796521506,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 550,
+   "mem_mib": 9.0
+  },
+  {
+   "t": 1796521511,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 550,
+   "mem_mib": 9.0
+  },
+  {
+   "t": 1796521516,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 896,
+   "mem_mib": 10.0
+  },
+  {
+   "t": 1796521521,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 896,
+   "mem_mib": 10.0
+  },
+  {
+   "t": 1796521526,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 896,
+   "mem_mib": 10.0
+  },
+  {
+   "t": 1796521531,
+   "pod": "october-rs-6f57cf4df8-cbhmp",
+   "cpu_m": 1000,
+   "mem_mib": 10.0
+  }
+ ],
+ "cpu_window_m": {
+  "october-rs-6f57cf4df8-cbhmp": 994
+ },
+ "problem": null,
+ "oha": {
+  "summary": {
+   "successRate": 1.0,
+   "total": 30.002674222,
+   "slowest": 0.021002167,
+   "fastest": 0.000677459,
+   "average": 0.0023987673356556604,
+   "requestsPerSec": 4166.895226570447,
+   "totalData": 482819516,
+   "sizePerRequest": 3862,
+   "sizePerSec": 16092549.365015067
+  },
+  "metrics": {
+   "success_rate": 1.0,
+   "requests_per_sec": 4166.895226570447,
+   "latency_ms": {
+    "min": 0.677,
+    "mean": 2.399,
+    "p50": 2.115,
+    "p95": 2.92,
+    "p99": 11.711,
+    "max": 21.002
+   }
+  },
+  "responseTimeHistogram": {
+   "0.000677459": 1,
+   "0.0027099297999999996": 117426,
+   "0.004742400599999999": 2036,
+   "0.006774871399999998": 1011,
+   "0.008807342199999998": 1344,
+   "0.010839812999999998": 1442,
+   "0.012872283799999997": 1072,
+   "0.014904754599999997": 521,
+   "0.0169372254": 154,
+   "0.018969696199999997": 8,
+   "0.021002166999999995": 3
+  },
+  "latencyPercentiles": {
+   "p10": 0.001622209,
+   "p25": 0.001852834,
+   "p50": 0.00211475,
+   "p75": 0.002333375,
+   "p90": 0.002542292,
+   "p95": 0.002920209,
+   "p99": 0.011711292,
+   "p99.9": 0.015137333,
+   "p99.99": 0.016864833
+  },
+  "firstByteHistogram": {
+   "0.000677334": 1,
+   "0.0027096548": 117461,
+   "0.0047419756": 2000,
+   "0.0067742964": 1013,
+   "0.0088066172": 1345,
+   "0.010838938000000001": 1441,
+   "0.0128712588": 1072,
+   "0.0149035796": 521,
+   "0.016935900400000002": 153,
+   "0.018968221200000003": 8,
+   "0.021000542000000004": 3
+  },
+  "firstBytePercentiles": {
+   "p10": 0.001620958,
+   "p25": 0.001851209,
+   "p50": 0.002113125,
+   "p75": 0.002331625,
+   "p90": 0.002540542,
+   "p95": 0.002912375,
+   "p99": 0.011711209,
+   "p99.9": 0.015137208,
+   "p99.99": 0.016864708
+  },
+  "rps": {
+   "mean": 4231.3240890613315,
+   "stddev": 1413.5016485688893,
+   "max": 7499.212582697749,
+   "min": 63.713206976876364,
+   "percentiles": {
+    "p10": 1518.5260174123553,
+    "p25": 4551.201011377775,
+    "p50": 4802.597419324384,
+    "p75": 4946.684333395528,
+    "p90": 5088.173984614943,
+    "p95": 5166.210523078716,
+    "p99": 5393.828825257695,
+    "p99.9": 6113.615429134275,
+    "p99.99": 7499.212582697749
+   }
+  },
+  "details": {
+   "DNSDialup": {
+    "average": 0.0001822375,
+    "fastest": 5.6e-05,
+    "slowest": 0.000446167
+   },
+   "DNSLookup": {
+    "average": 2.73e-05,
+    "fastest": 6.583e-06,
+    "slowest": 0.000100833
+   },
+   "firstByte": {
+    "average": 0.002397114892927439,
+    "fastest": 0.000677334,
+    "slowest": 0.021000542
+   }
+  },
+  "statusCodeDistribution": {
+   "200": 125018
+  },
+  "errorDistribution": {}
+ },
+ "oha_output_tail": null
+}
