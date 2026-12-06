@@ -44,10 +44,20 @@ fi
 step "Scaling ${ns}/${deploy} to ${replicas}"
 kubectl -n "$ns" scale deploy "$deploy" --replicas="$replicas"
 kubectl -n "$ns" rollout status "deploy/${deploy}" --timeout="$ROLLOUT_TIMEOUT" || rollout_failed "$ns" "app=${deploy}"
+# Scaling down leaves the removed pods Terminating for a while: wait until only the wanted pods are
+# left, so they neither count in the placement check below nor use CPU during the next measurement.
+pods_now() { kubectl -n "$ns" get pods -l "app=${deploy}" -o name | wc -l | tr -d ' '; }
+for _ in $(seq 60); do
+  [ "$(pods_now)" -eq "$replicas" ] && break
+  sleep 2
+done
+[ "$(pods_now)" -eq "$replicas" ] || die "$(pods_now) ${deploy} pods still present after 120 s; expected ${replicas}"
 [ "$replicas" -eq 0 ] && { say "${edition} scaled to 0"; exit 0; }
 
 kubectl -n "$ns" get pods -l "app=${deploy}" -o wide
-nodes="$(kubectl -n "$ns" get pods -l "app=${deploy}" -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | wc -l | tr -d ' ')"
+nodes="$(kubectl -n "$ns" get pods -l "app=${deploy}" \
+  -o jsonpath='{range .items[*]}{.spec.nodeName}{" "}{.metadata.deletionTimestamp}{"\n"}{end}' \
+  | awk 'NF == 1 { print $1 }' | sort -u | wc -l | tr -d ' ')"
 [ "$nodes" -eq "$replicas" ] || die "${replicas} pods on ${nodes} nodes; expected one pod per agent node"
 
 step "Checking http://${host}/"
