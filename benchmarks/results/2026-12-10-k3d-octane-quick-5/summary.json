@@ -1,0 +1,23 @@
+[
+ {
+  "edition": "php",
+  "pods": 1,
+  "page": "/",
+  "concurrency": 10,
+  "runs": 3,
+  "valid_runs": 3,
+  "invalid": [],
+  "rps_median": 271.3,
+  "rps_runs": [
+   271.2,
+   274.8,
+   271.3
+  ],
+  "p50_ms_median": 20.13,
+  "p99_ms_median": 80.56,
+  "error_rate_max": 0.0,
+  "cpu_m_per_pod": 914,
+  "mem_mib_per_pod": 201.0,
+  "scaling_efficiency": 1.0
+ }
+]

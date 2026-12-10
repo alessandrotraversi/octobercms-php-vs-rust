@@ -1,0 +1,89 @@
+{
+  "machine": {
+    "model": "Mac16,11",
+    "cpu": "Apple M4 Pro",
+    "cpus": "12",
+    "memory_bytes": "25769803776",
+    "os": "27.2.1"
+  },
+  "docker": {
+    "server_version": "29.10.1",
+    "operating_system": "Docker Desktop",
+    "vm_cpus": 12,
+    "vm_mem_total_bytes": 12526043136
+  },
+  "k3d": "k3d version v5.9.0;k3s version v1.35.5-k3s1 (default);",
+  "nodes": [
+    {
+      "name": "k3d-octoberbench-agent-0",
+      "roles": [],
+      "app": true,
+      "kubelet": "v1.35.5+k3s1",
+      "containerd": "containerd://2.2.3-k3s1"
+    },
+    {
+      "name": "k3d-octoberbench-agent-1",
+      "roles": [],
+      "app": true,
+      "kubelet": "v1.35.5+k3s1",
+      "containerd": "containerd://2.2.3-k3s1"
+    },
+    {
+      "name": "k3d-octoberbench-agent-2",
+      "roles": [],
+      "app": true,
+      "kubelet": "v1.35.5+k3s1",
+      "containerd": "containerd://2.2.3-k3s1"
+    },
+    {
+      "name": "k3d-octoberbench-server-0",
+      "roles": [
+        "control-plane"
+      ],
+      "app": false,
+      "kubelet": "v1.35.5+k3s1",
+      "containerd": "containerd://2.2.3-k3s1"
+    }
+  ],
+  "running_images": {
+    "docker.io/rancher/klipper-helm:v0.10.0-build20260513": "docker.io/rancher/klipper-helm@sha256:aa6dc50066508ce3940f511c318b810046c4f336c5c5edd3469c2f146a13731b",
+    "docker.io/rancher/klipper-lb:v0.4.17": "docker.io/rancher/klipper-lb@sha256:910944bb0bd94f060a82a56ca1ea1c577d3e49b3473a093a47a985f32e92d94a",
+    "docker.io/rancher/local-path-provisioner:v0.0.36": "docker.io/rancher/local-path-provisioner@sha256:1eba82e9c386038b4af6d69cca7519fac738c28c42735ed48ce70c882ad0d80f",
+    "docker.io/rancher/mirrored-coredns-coredns:1.14.3": "docker.io/rancher/mirrored-coredns-coredns@sha256:b21d26b915e10acb5bc78715c1e8b6047ab2675389b2bcc18b3a6499d90e74c0",
+    "docker.io/rancher/mirrored-library-traefik:3.6.13": "docker.io/rancher/mirrored-library-traefik@sha256:34d5089d0b414945342848518b383f11f5b3a645504ed87b77ffeb9d683d0e48",
+    "docker.io/rancher/mirrored-metrics-server:v0.8.1": "docker.io/rancher/mirrored-metrics-server@sha256:b2d2efaf5ac3b366ed0f839d2412a2c4279d4fc2a2a733f12c52133faed36c41",
+    "k3d-octoberbench-registry:5050/october-rs:0b0dc3d": "k3d-octoberbench-registry:5050/october-rs@sha256:1deba5c5a5b3b60eb340007e6d0f604352a53f7e680a2f149747263fbda09aad",
+    "k3d-octoberbench-registry:5050/october-v4-fpm:12815a0": "k3d-octoberbench-registry:5050/october-v4-fpm@sha256:7e5ee3ec6922af0d967be49fac4ce6c20594cca0d82ccc77b187d57261377be2",
+    "sha256:59b59697410f3f5ff0c971771fd9e15eb098df39d9661b470a8887a15c771604": "docker.io/library/mariadb@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24"
+  },
+  "base_images": [
+    "# Base images for the cluster (F12). Tags follow mise.toml; `scripts/k8s/pin-images.sh` appends the",
+    "# digest (@sha256:...) after pulling on the benchmark machine, and build.sh/deploy.sh refuse any image",
+    "# here without one. Commit this file after pinning.",
+    "PHP_IMAGE=php:8.4.28-fpm-bookworm@sha256:54ce0ded7582385bf6b522aff920d2eff5ec60da9476d8c52ce6aa69c9c5c7cb",
+    "NGINX_IMAGE=nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8",
+    "RUST_IMAGE=rust:1.99-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c",
+    "RUNTIME_IMAGE=debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+    "COMPOSER_IMAGE=composer:2.8@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c",
+    "MARIADB_IMAGE=mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24"
+  ],
+  "image_tag": "12815a0",
+  "php_fpm_max_children": 2,
+  "php_server": "octane",
+  "octane_workers": 4,
+  "octane_max_requests": 500,
+  "commit": "12815a09df29c78e5490da093154bd98b6c3ebfc",
+  "mise_tools": [
+    "rust = { version = \"1.99\", components = [\"clippy\", \"rustfmt\"] }",
+    "php = \"8.4.28\"",
+    "node = \"22\"",
+    "python = \"3.12\"",
+    "\"cargo:cargo-deny\" = \"latest\"",
+    "\"cargo:cargo-audit\" = \"latest\"",
+    "\"cargo:oha\" = \"latest\"",
+    "k3d = \"latest\"",
+    "kubectl = \"latest\"",
+    "helm = \"latest\""
+  ],
+  "command": "PHP_SERVER=octane OCTANE_WORKERS=4 benchmarks/run.sh --quick"
+}

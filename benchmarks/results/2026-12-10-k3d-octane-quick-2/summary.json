@@ -1,0 +1,40 @@
+[
+ {
+  "edition": "php",
+  "pods": 1,
+  "page": "/",
+  "concurrency": 10,
+  "runs": 1,
+  "valid_runs": 1,
+  "invalid": [],
+  "rps_median": 260.7,
+  "rps_runs": [
+   260.7
+  ],
+  "p50_ms_median": 21.38,
+  "p99_ms_median": 127.77,
+  "error_rate_max": 0.0,
+  "cpu_m_per_pod": 911,
+  "mem_mib_per_pod": 195.0,
+  "scaling_efficiency": 1.0
+ },
+ {
+  "edition": "rust",
+  "pods": 1,
+  "page": "/",
+  "concurrency": 10,
+  "runs": 1,
+  "valid_runs": 1,
+  "invalid": [],
+  "rps_median": 4149.6,
+  "rps_runs": [
+   4149.6
+  ],
+  "p50_ms_median": 2.11,
+  "p99_ms_median": 10.92,
+  "error_rate_max": 0.0,
+  "cpu_m_per_pod": 915,
+  "mem_mib_per_pod": 7.0,
+  "scaling_efficiency": 1.0
+ }
+]

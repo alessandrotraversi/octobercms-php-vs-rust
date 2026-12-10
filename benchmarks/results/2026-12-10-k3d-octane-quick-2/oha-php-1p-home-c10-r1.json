@@ -1,0 +1,172 @@
+{
+ "edition": "php",
+ "pods": 1,
+ "page": "/",
+ "concurrency": 10,
+ "run": 1,
+ "warmup": "3s",
+ "duration": "10s",
+ "image_tag": "12815a0",
+ "host": "php.octoberbench.localhost",
+ "job_status": "complete",
+ "load_node": "k3d-octoberbench-server-0",
+ "server_node": "k3d-octoberbench-server-0",
+ "fairness": {
+  "other_edition_pods": 0,
+  "pods": [
+   {
+    "name": "october-v4-56d46885bd-624wn",
+    "node": "k3d-octoberbench-agent-0",
+    "requests": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "limits": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "images": {
+     "k3d-octoberbench-registry:5050/october-v4-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-octane@sha256:febda375f45b4e26e2d949da00f80b07dcd6a3ff66c386fa112310a21899638e",
+     "k3d-octoberbench-registry:5050/october-v4-nginx-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-nginx-octane@sha256:1fbd23946c50b7b34b8ff3a068910976ec26e529755cd9309494a700f74666f7"
+    },
+    "guaranteed": true
+   }
+  ]
+ },
+ "samples": [
+  {
+   "t": 1796934480,
+   "pod": "october-v4-56d46885bd-624wn",
+   "cpu_m": 81,
+   "mem_mib": 173.0
+  },
+  {
+   "t": 1796934485,
+   "pod": "october-v4-56d46885bd-624wn",
+   "cpu_m": 81,
+   "mem_mib": 173.0
+  },
+  {
+   "t": 1796934490,
+   "pod": "october-v4-56d46885bd-624wn",
+   "cpu_m": 755,
+   "mem_mib": 195.0
+  }
+ ],
+ "cpu_window_m": {
+  "october-v4-56d46885bd-624wn": 911
+ },
+ "problem": null,
+ "oha": {
+  "summary": {
+   "successRate": 1.0,
+   "total": 10.071903838,
+   "slowest": 0.195537542,
+   "fastest": 0.004054375,
+   "average": 0.03826764415346533,
+   "requestsPerSec": 260.7252851335255,
+   "totalData": 3810326,
+   "sizePerRequest": 1451,
+   "sizePerSec": 378312.3887287455
+  },
+  "metrics": {
+   "success_rate": 1.0,
+   "requests_per_sec": 260.7252851335255,
+   "latency_ms": {
+    "min": 4.054,
+    "mean": 38.268,
+    "p50": 21.382,
+    "p95": 73.991,
+    "p99": 127.773,
+    "max": 195.538
+   }
+  },
+  "responseTimeHistogram": {
+   "0.004054375": 1,
+   "0.0232026917": 1484,
+   "0.0423510084": 144,
+   "0.0614993251": 141,
+   "0.0806476418": 820,
+   "0.0997959585": 7,
+   "0.1189442752": 2,
+   "0.1380925919": 10,
+   "0.1572409086": 3,
+   "0.1763892253": 0,
+   "0.195537542": 14
+  },
+  "latencyPercentiles": {
+   "p10": 0.015791916,
+   "p25": 0.018215833,
+   "p50": 0.02138225,
+   "p75": 0.06527625,
+   "p90": 0.070659375,
+   "p95": 0.073991375,
+   "p99": 0.127772916,
+   "p99.9": 0.19365575,
+   "p99.99": 0.195537542
+  },
+  "firstByteHistogram": {
+   "0.004054125": 1,
+   "0.0232024542": 1484,
+   "0.0423507834": 144,
+   "0.0614991126": 141,
+   "0.08064744180000001": 820,
+   "0.09979577100000002": 7,
+   "0.11894410020000001": 2,
+   "0.1380924294": 10,
+   "0.1572407586": 3,
+   "0.1763890878": 0,
+   "0.19553741700000002": 14
+  },
+  "firstBytePercentiles": {
+   "p10": 0.015791708,
+   "p25": 0.018215708,
+   "p50": 0.021382084,
+   "p75": 0.065276042,
+   "p90": 0.070659125,
+   "p95": 0.073991292,
+   "p99": 0.127772791,
+   "p99.9": 0.193655666,
+   "p99.99": 0.195537417
+  },
+  "rps": {
+   "mean": 449.7170328562215,
+   "stddev": 474.66444177901803,
+   "max": 12127.238991501867,
+   "min": 15.412575218761534,
+   "percentiles": {
+    "p10": 21.434887371241608,
+    "p25": 372.11033071305496,
+    "p50": 512.1026761768868,
+    "p75": 549.3373618073579,
+    "p90": 582.5843968169786,
+    "p95": 620.007621133684,
+    "p99": 693.9464414911856,
+    "p99.9": 12127.238991501867,
+    "p99.99": 12127.238991501867
+   }
+  },
+  "details": {
+   "DNSDialup": {
+    "average": 0.000103575,
+    "fastest": 3.8417e-05,
+    "slowest": 0.000228625
+   },
+   "DNSLookup": {
+    "average": 1.76707e-05,
+    "fastest": 7.583e-06,
+    "slowest": 6.6833e-05
+   },
+   "firstByte": {
+    "average": 0.038267470078446345,
+    "fastest": 0.004054125,
+    "slowest": 0.195537417
+   }
+  },
+  "statusCodeDistribution": {
+   "200": 2626
+  },
+  "errorDistribution": {}
+ },
+ "oha_output_tail": null
+}

@@ -1,0 +1,172 @@
+{
+ "edition": "php",
+ "pods": 1,
+ "page": "/",
+ "concurrency": 10,
+ "run": 3,
+ "warmup": "3s",
+ "duration": "10s",
+ "image_tag": "12815a0",
+ "host": "php.octoberbench.localhost",
+ "job_status": "complete",
+ "load_node": "k3d-octoberbench-server-0",
+ "server_node": "k3d-octoberbench-server-0",
+ "fairness": {
+  "other_edition_pods": 0,
+  "pods": [
+   {
+    "name": "october-v4-b7fc98cc-blx6q",
+    "node": "k3d-octoberbench-agent-0",
+    "requests": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "limits": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "images": {
+     "k3d-octoberbench-registry:5050/october-v4-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-octane@sha256:febda375f45b4e26e2d949da00f80b07dcd6a3ff66c386fa112310a21899638e",
+     "k3d-octoberbench-registry:5050/october-v4-nginx-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-nginx-octane@sha256:1fbd23946c50b7b34b8ff3a068910976ec26e529755cd9309494a700f74666f7"
+    },
+    "guaranteed": true
+   }
+  ]
+ },
+ "samples": [
+  {
+   "t": 1796934791,
+   "pod": "october-v4-b7fc98cc-blx6q",
+   "cpu_m": 612,
+   "mem_mib": 162.0
+  },
+  {
+   "t": 1796934796,
+   "pod": "october-v4-b7fc98cc-blx6q",
+   "cpu_m": 612,
+   "mem_mib": 162.0
+  },
+  {
+   "t": 1796934801,
+   "pod": "october-v4-b7fc98cc-blx6q",
+   "cpu_m": 612,
+   "mem_mib": 162.0
+  }
+ ],
+ "cpu_window_m": {
+  "october-v4-b7fc98cc-blx6q": 886
+ },
+ "problem": null,
+ "oha": {
+  "summary": {
+   "successRate": 1.0,
+   "total": 10.033895672,
+   "slowest": 0.15617375,
+   "fastest": 0.004970666,
+   "average": 0.03679982519360765,
+   "requestsPerSec": 271.2804765945348,
+   "totalData": 3949622,
+   "sizePerRequest": 1451,
+   "sizePerSec": 393627.97153867
+  },
+  "metrics": {
+   "success_rate": 1.0,
+   "requests_per_sec": 271.2804765945348,
+   "latency_ms": {
+    "min": 4.971,
+    "mean": 36.8,
+    "p50": 34.395,
+    "p95": 46.478,
+    "p99": 108.254,
+    "max": 156.174
+   }
+  },
+  "responseTimeHistogram": {
+   "0.004970666": 1,
+   "0.0200909744": 3,
+   "0.0352112828": 1741,
+   "0.0503315912": 888,
+   "0.0654518996": 39,
+   "0.08057220799999999": 6,
+   "0.0956925164": 1,
+   "0.11081282479999999": 19,
+   "0.1259331332": 21,
+   "0.1410534416": 1,
+   "0.15617375": 2
+  },
+  "latencyPercentiles": {
+   "p10": 0.033144667,
+   "p25": 0.03355725,
+   "p50": 0.034394625,
+   "p75": 0.035943666,
+   "p90": 0.039574542,
+   "p95": 0.046477792,
+   "p99": 0.108253958,
+   "p99.9": 0.137603583,
+   "p99.99": 0.15617375
+  },
+  "firstByteHistogram": {
+   "0.004970375": 1,
+   "0.0200906959": 3,
+   "0.0352110168": 1741,
+   "0.050331337700000006": 888,
+   "0.0654516586": 39,
+   "0.0805719795": 6,
+   "0.09569230040000001": 1,
+   "0.11081262130000001": 19,
+   "0.1259329422": 21,
+   "0.14105326310000002": 1,
+   "0.156173584": 2
+  },
+  "firstBytePercentiles": {
+   "p10": 0.0331445,
+   "p25": 0.033557125,
+   "p50": 0.0343945,
+   "p75": 0.035943458,
+   "p90": 0.039574458,
+   "p95": 0.046477542,
+   "p99": 0.108253667,
+   "p99.9": 0.137603458,
+   "p99.99": 0.156173584
+  },
+  "rps": {
+   "mean": 277.94171800866667,
+   "stddev": 40.12094694987277,
+   "max": 433.8591018704463,
+   "min": 11.519067327842697,
+   "percentiles": {
+    "p10": 228.03501203969014,
+    "p25": 275.3177752176553,
+    "p50": 290.8967357313636,
+    "p75": 301.1462227529888,
+    "p90": 305.1364844981455,
+    "p95": 307.3678533388087,
+    "p99": 312.5502033764127,
+    "p99.9": 404.84293359310993,
+    "p99.99": 433.8591018704463
+   }
+  },
+  "details": {
+   "DNSDialup": {
+    "average": 0.0001351,
+    "fastest": 3.0542e-05,
+    "slowest": 0.000490041
+   },
+   "DNSLookup": {
+    "average": 4.2837700000000005e-05,
+    "fastest": 6.167e-06,
+    "slowest": 0.000294708
+   },
+   "firstByte": {
+    "average": 0.03679964945334316,
+    "fastest": 0.004970375,
+    "slowest": 0.156173584
+   }
+  },
+  "statusCodeDistribution": {
+   "200": 2722
+  },
+  "errorDistribution": {}
+ },
+ "oha_output_tail": null
+}

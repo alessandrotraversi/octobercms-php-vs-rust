@@ -1,0 +1,367 @@
+{
+ "directory": "2026-12-10-3",
+ "combinations": [
+  "php-1",
+  "php-2",
+  "php-3",
+  "rust-1",
+  "rust-2",
+  "rust-3"
+ ],
+ "table": {
+  "status /": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /about": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /blog": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /blog/2": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /blog/post/demo-post-01": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /contact": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /legacy": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /no-such-page": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "status /blog/post/no-such-post": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "50 contact submissions": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "validation error": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "flash message": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "CSRF: forged cross-site form post runs nothing": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "info: AJAX without a token, no Origin (not judged)": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "info: AJAX without a token, cross-site Origin (not judged)": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /about": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /about": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /blog": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /blog": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /blog/2": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /blog/2": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /blog/post/demo-post-01": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /blog/post/demo-post-01": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /contact": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /contact": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /legacy": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /legacy": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /no-such-page": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /no-such-page": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "console /blog/post/no-such-post": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "axe /blog/post/no-such-post": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "browser contact form": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "every pod served requests": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal about.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal blog.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal blog_2.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal blog_post_demo-post-01.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal blog_post_no-such-post.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal contact.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal home.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  },
+  "HTML equal no-such-page.html": {
+   "php-1": true,
+   "php-2": true,
+   "php-3": true,
+   "rust-1": true,
+   "rust-2": true,
+   "rust-3": true
+  }
+ },
+ "failures": [],
+ "missing": [],
+ "seconds": {
+  "php-1": 13.3,
+  "php-2": 7.6,
+  "php-3": 7.8,
+  "rust-1": 7.8,
+  "rust-2": 7.3,
+  "rust-3": 7.3
+ }
+}

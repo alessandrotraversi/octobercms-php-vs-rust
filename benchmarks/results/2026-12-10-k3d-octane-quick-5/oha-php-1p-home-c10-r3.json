@@ -1,0 +1,172 @@
+{
+ "edition": "php",
+ "pods": 1,
+ "page": "/",
+ "concurrency": 10,
+ "run": 3,
+ "warmup": "3s",
+ "duration": "10s",
+ "image_tag": "12815a0",
+ "host": "php.octoberbench.localhost",
+ "job_status": "complete",
+ "load_node": "k3d-octoberbench-server-0",
+ "server_node": "k3d-octoberbench-server-0",
+ "fairness": {
+  "other_edition_pods": 0,
+  "pods": [
+   {
+    "name": "october-v4-56d46885bd-j56qb",
+    "node": "k3d-octoberbench-agent-1",
+    "requests": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "limits": {
+     "cpu_m": 1000,
+     "mem_mib": 1024.0
+    },
+    "images": {
+     "k3d-octoberbench-registry:5050/october-v4-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-octane@sha256:febda375f45b4e26e2d949da00f80b07dcd6a3ff66c386fa112310a21899638e",
+     "k3d-octoberbench-registry:5050/october-v4-nginx-octane:12815a0": "k3d-octoberbench-registry:5050/october-v4-nginx-octane@sha256:1fbd23946c50b7b34b8ff3a068910976ec26e529755cd9309494a700f74666f7"
+    },
+    "guaranteed": true
+   }
+  ]
+ },
+ "samples": [
+  {
+   "t": 1796934890,
+   "pod": "october-v4-56d46885bd-j56qb",
+   "cpu_m": 504,
+   "mem_mib": 201.0
+  },
+  {
+   "t": 1796934896,
+   "pod": "october-v4-56d46885bd-j56qb",
+   "cpu_m": 747,
+   "mem_mib": 201.0
+  },
+  {
+   "t": 1796934901,
+   "pod": "october-v4-56d46885bd-j56qb",
+   "cpu_m": 747,
+   "mem_mib": 201.0
+  }
+ ],
+ "cpu_window_m": {
+  "october-v4-56d46885bd-j56qb": 936
+ },
+ "problem": null,
+ "oha": {
+  "summary": {
+   "successRate": 1.0,
+   "total": 10.13084688,
+   "slowest": 0.192851125,
+   "fastest": 0.00472375,
+   "average": 0.036608549653930095,
+   "requestsPerSec": 271.25076832668503,
+   "totalData": 3987348,
+   "sizePerRequest": 1451,
+   "sizePerSec": 393584.86484202
+  },
+  "metrics": {
+   "success_rate": 1.0,
+   "requests_per_sec": 271.25076832668503,
+   "latency_ms": {
+    "min": 4.724,
+    "mean": 36.609,
+    "p50": 20.134,
+    "p95": 73.467,
+    "p99": 80.559,
+    "max": 192.851
+   }
+  },
+  "responseTimeHistogram": {
+   "0.00472375": 1,
+   "0.0235364875": 1683,
+   "0.042349225000000004": 70,
+   "0.06116196250000001": 122,
+   "0.07997470000000001": 843,
+   "0.09878743750000002": 10,
+   "0.11760017500000002": 0,
+   "0.1364129125": 6,
+   "0.15522565000000002": 2,
+   "0.17403838750000003": 0,
+   "0.19285112500000004": 11
+  },
+  "latencyPercentiles": {
+   "p10": 0.014644458,
+   "p25": 0.017450333,
+   "p50": 0.020133708,
+   "p75": 0.0654065,
+   "p90": 0.070829833,
+   "p95": 0.07346725,
+   "p99": 0.080559167,
+   "p99.9": 0.190520458,
+   "p99.99": 0.192851125
+  },
+  "firstByteHistogram": {
+   "0.004723375": 1,
+   "0.0235361375": 1683,
+   "0.0423489": 70,
+   "0.061161662500000005": 122,
+   "0.079974425": 843,
+   "0.0987871875": 10,
+   "0.11759995000000001": 0,
+   "0.1364127125": 6,
+   "0.155225475": 2,
+   "0.1740382375": 0,
+   "0.192851": 11
+  },
+  "firstBytePercentiles": {
+   "p10": 0.014644292,
+   "p25": 0.017450208,
+   "p50": 0.020133541,
+   "p75": 0.065406333,
+   "p90": 0.070829667,
+   "p95": 0.073467,
+   "p99": 0.080559042,
+   "p99.9": 0.190520042,
+   "p99.99": 0.192851
+  },
+  "rps": {
+   "mean": 463.4475464216867,
+   "stddev": 231.6166104597534,
+   "max": 3770.02827521214,
+   "min": 16.115678339118357,
+   "percentiles": {
+    "p10": 21.194953684999128,
+    "p25": 425.3414614669042,
+    "p50": 543.6937438383849,
+    "p75": 575.2361416264956,
+    "p90": 613.8185282350288,
+    "p95": 646.3984552628378,
+    "p99": 688.218141292528,
+    "p99.9": 3770.02827521214,
+    "p99.99": 3770.02827521214
+   }
+  },
+  "details": {
+   "DNSDialup": {
+    "average": 0.0001450209,
+    "fastest": 3.0125e-05,
+    "slowest": 0.000382917
+   },
+   "DNSLookup": {
+    "average": 2.0187500000000003e-05,
+    "fastest": 6.166e-06,
+    "slowest": 6.0459e-05
+   },
+   "firstByte": {
+    "average": 0.036608331723799105,
+    "fastest": 0.004723375,
+    "slowest": 0.192851
+   }
+  },
+  "statusCodeDistribution": {
+   "200": 2748
+  },
+  "errorDistribution": {}
+ },
+ "oha_output_tail": null
+}
