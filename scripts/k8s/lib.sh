@@ -69,11 +69,27 @@ rollout_failed() {
 }
 
 # Renders a manifest with the image placeholders replaced.
+# The PHP edition's app and web images for PHP_SERVER (fpm, the default, or octane; ADR 0023).
+php_images() {
+  case "${PHP_SERVER:-fpm}" in
+    fpm) echo "october-v4-fpm october-v4-nginx" ;;
+    octane) echo "october-v4-octane october-v4-nginx-octane" ;;
+    *) die "PHP_SERVER must be fpm or octane" ;;
+  esac
+}
+
 render() {
+  local app web
+  read -r app web <<<"$(php_images)"
   sed -e "s#IMAGE_MARIADB#${MARIADB_IMAGE}#g" \
       -e "s#IMAGE_RUST#${REGISTRY_IN_CLUSTER}/october-rs:${TAG:-none}#g" \
       -e "s#IMAGE_FPM#${REGISTRY_IN_CLUSTER}/october-v4-fpm:${TAG:-none}#g" \
       -e "s#IMAGE_NGINX#${REGISTRY_IN_CLUSTER}/october-v4-nginx:${TAG:-none}#g" \
+      -e "s#IMAGE_PHPAPP#${REGISTRY_IN_CLUSTER}/${app}:${TAG:-none}#g" \
+      -e "s#IMAGE_PHPWEB#${REGISTRY_IN_CLUSTER}/${web}:${TAG:-none}#g" \
+      -e "s#\"\{0,1\}PHP_SERVER_VALUE\"\{0,1\}#\"${PHP_SERVER:-fpm}\"#g" \
+      -e "s#\"\{0,1\}OCTANE_WORKERS_VALUE\"\{0,1\}#\"${OCTANE_WORKERS:-2}\"#g" \
+      -e "s#\"\{0,1\}OCTANE_MAX_REQUESTS_VALUE\"\{0,1\}#\"${OCTANE_MAX_REQUESTS:-500}\"#g" \
       -e "s#IMAGE_OHA#${REGISTRY_IN_CLUSTER}/octoberbench-oha:${TAG:-none}#g" \
       -e "s#\"\{0,1\}FPM_MAX_CHILDREN_VALUE\"\{0,1\}#\"${FPM_MAX_CHILDREN:-2}\"#g"
 }

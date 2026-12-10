@@ -76,6 +76,22 @@ goes into contention and throttling. Quick runs on `/` at concurrency 10, 1 pod:
 req/s (p99 94 ms), 4 workers 119.8 req/s, 8 workers 73.1 req/s. Two workers per CPU is the
 common sizing for CPU-bound PHP and the fairest setting found for October v4.
 
+## October v4 on Laravel Octane
+
+`PHP_SERVER=octane` runs the PHP edition on Laravel Octane (Swoole) instead of php-fpm (ADR 0023):
+October stays in memory between requests instead of booting for each one. Same pods, resources, data
+and pages; only the PHP server changes.
+
+```bash
+scripts/k8s/build.sh php                               # also builds october-v4-octane and its nginx
+PHP_SERVER=octane mise run e2e                         # correctness first: every check must pass
+for w in 1 2 4; do PHP_SERVER=octane OCTANE_WORKERS=$w benchmarks/run.sh --quick; done
+PHP_SERVER=octane OCTANE_WORKERS=<best> mise run bench # full matrix; results in <date>-k3d-octane/
+```
+
+`OCTANE_WORKERS` defaults to 2 and `OCTANE_MAX_REQUESTS` to 500 (Octane's default). Both are recorded
+in `environment.json`. An Octane run never replaces the published results page.
+
 ## Sessions
 
 Both editions keep the session in an encrypted cookie (ADR 0020, amended 2026-12-05). With database

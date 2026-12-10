@@ -7,6 +7,9 @@ source "$(dirname "$0")/lib.sh"
 
 edition="${1:-}" replicas="${2:-}"
 [[ "${FPM_MAX_CHILDREN:-2}" =~ ^[1-9][0-9]?$ ]] || die "FPM_MAX_CHILDREN must be a number from 1 to 99"
+case "${PHP_SERVER:-fpm}" in fpm|octane) ;; *) die "PHP_SERVER must be fpm or octane (ADR 0023)" ;; esac
+[[ "${OCTANE_WORKERS:-2}" =~ ^[1-9][0-9]?$ ]] || die "OCTANE_WORKERS must be a number from 1 to 99"
+[[ "${OCTANE_MAX_REQUESTS:-500}" =~ ^[1-9][0-9]{0,6}$ ]] || die "OCTANE_MAX_REQUESTS must be a number from 1 to 9999999"
 case "$edition" in php|rust) ;; *) die "usage: $0 php|rust 0|1|2|3" ;; esac
 case "$replicas" in 0|1|2|3) ;; *) die "usage: $0 php|rust 0|1|2|3" ;; esac
 use_context
@@ -14,7 +17,8 @@ TAG="$(image_tag)"
 
 if [ "$edition" = php ]; then
   ns="$NS_PHP" deploy=october-v4 other_ns="$NS_RUST" other=october-rs host=php.octoberbench.localhost
-  images=(october-v4-fpm october-v4-nginx)
+  read -r -a images <<<"$(php_images)"
+  say "PHP server: ${PHP_SERVER:-fpm}"
 else
   ns="$NS_RUST" deploy=october-rs other_ns="$NS_PHP" other=october-v4 host=rust.octoberbench.localhost
   images=(october-rs)

@@ -1,6 +1,7 @@
 # October v4 with the twin plugin (ADR 0018, ADR 0020): php-fpm + nginx sidecar, 1 CPU / 1 GiB per
-# pod in total. Replicas are set by scripts/k8s/deploy.sh; IMAGE_FPM and IMAGE_NGINX are replaced by
-# the images built by scripts/k8s/build.sh. APP_KEY, DB_USERNAME and DB_PASSWORD come from the
+# pod in total. Replicas are set by scripts/k8s/deploy.sh; IMAGE_PHPAPP and IMAGE_PHPWEB are replaced by
+# the images built by scripts/k8s/build.sh: php-fpm + nginx, or with PHP_SERVER=octane, Laravel Octane +
+# nginx proxying to it (ADR 0023). The container keeps the name php-fpm either way. APP_KEY, DB_USERNAME and DB_PASSWORD come from the
 # `october-v4` Secret that scripts/k8s/cluster.sh creates in the cluster.
 apiVersion: v1
 kind: ConfigMap
@@ -30,6 +31,10 @@ data:
   # php-fpm workers (php/docker/fpm.conf); replaced by scripts/k8s/lib.sh render from
   # FPM_MAX_CHILDREN in the environment, default 2 (benchmarks/README.md).
   FPM_MAX_CHILDREN: "FPM_MAX_CHILDREN_VALUE"
+  # Laravel Octane (ADR 0023), used only with PHP_SERVER=octane; replaced by scripts/k8s/lib.sh render.
+  PHP_SERVER: "PHP_SERVER_VALUE"
+  OCTANE_WORKERS: "OCTANE_WORKERS_VALUE"
+  OCTANE_MAX_REQUESTS: "OCTANE_MAX_REQUESTS_VALUE"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -50,6 +55,9 @@ spec:
       annotations:
         # A new worker count changes the pod template, so the pods restart and read it.
         octoberbench/fpm-max-children: "FPM_MAX_CHILDREN_VALUE"
+        octoberbench/php-server: "PHP_SERVER_VALUE"
+        octoberbench/octane-workers: "OCTANE_WORKERS_VALUE"
+        octoberbench/octane-max-requests: "OCTANE_MAX_REQUESTS_VALUE"
     spec:
       automountServiceAccountToken: false
       nodeSelector:
@@ -67,7 +75,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: php-fpm
-          image: IMAGE_FPM
+          image: IMAGE_PHPAPP
           envFrom:
             - configMapRef:
                 name: october-v4
@@ -80,7 +88,7 @@ spec:
             limits:
               cpu: 900m
               memory: 896Mi
-          # No TCP probe: php-fpm listens on 127.0.0.1 only (FastCGI is never exposed to the
+          # No TCP probe: php-fpm (and Octane) listen on 127.0.0.1 only (FastCGI is never exposed to the
           # cluster), so a probe on the pod IP is refused and would restart php-fpm in a loop.
           # A dead master ends the container; nginx's readiness on / covers the application.
           securityContext:
@@ -90,7 +98,7 @@ spec:
             capabilities:
               drop: [ALL]
         - name: nginx
-          image: IMAGE_NGINX
+          image: IMAGE_PHPWEB
           ports:
             - name: http
               containerPort: 8080

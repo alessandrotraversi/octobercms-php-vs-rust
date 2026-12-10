@@ -29,3 +29,4 @@ skill in the same commit.
 | [0020](0020-shared-state-across-replicas.md) | Sessions, CSRF and flash work across replicas | Accepted |
 | [0021](0021-configuration-and-framework-facts.md) | Configuration uses Laravel Rust's variables; facts checked in 0.1.5 | Accepted |
 | [0022](0022-local-services-with-docker-compose.md) | Local services (MariaDB, future cache) with Docker Compose | Accepted |
+| [0023](0023-october-v4-on-laravel-octane.md) | October v4 on Laravel Octane as a second PHP setup in the benchmark | Accepted |

@@ -197,7 +197,10 @@ def markdown(directory, env, summary, records=(), repeat=None):
         "- Base images (`deploy/images.env`): " + ", ".join(f"`{line}`" for line in env["base_images"] if "=" in line and not line.startswith("#")),
         ("- Images of the pods measured: " + ", ".join(f"`{k}`" for k in served)) if served else
         ("- Running images (before the first deploy): " + ", ".join(f"`{k}`" for k in sorted(env["running_images"]))),
-        f"- php-fpm workers per October v4 pod: {env.get('php_fpm_max_children', 8)} (static pool)",
+        (f"- October v4 on Laravel Octane (Swoole), {env.get('octane_workers', 2)} workers per pod, "
+         f"recycled every {env.get('octane_max_requests', 500)} requests (ADR 0023)"
+         if env.get("php_server") == "octane" else
+         f"- php-fpm workers per October v4 pod: {env.get('php_fpm_max_children', 8)} (static pool)"),
         "- `mise.toml`: " + ", ".join(f"`{t}`" for t in env["mise_tools"]),
         "",
         "## Commands",
@@ -368,6 +371,8 @@ def main(argv):
     directory = Path(argv[0]).resolve()
     records = load(directory)
     env = json.loads((directory / "environment.json").read_text())
+    if env.get("php_server") == "octane":   # ADR 0023: label the PHP edition by its server
+        EDITIONS["php"] = "October v4 (PHP, Octane)"
     summary = summarize(records)
     repeat = None
     if "--repeat" in argv:

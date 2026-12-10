@@ -34,13 +34,15 @@ NS_LOAD=octoberbench-load
 
 use_context
 TAG="$(image_tag)"
-for image in october-v4-fpm october-v4-nginx october-rs octoberbench-oha; do
+# shellcheck disable=SC2046  # php_images prints two names
+for image in $(php_images) october-rs octoberbench-oha; do
   curl -fsS "http://${REGISTRY_PUSH}/v2/${image}/tags/list" | grep -q "\"${TAG}\"" \
     || die "image ${image}:${TAG} is not in the local registry; run: scripts/k8s/build.sh all"
 done
 kubectl top nodes >/dev/null 2>&1 || die "metrics-server does not answer (kubectl top nodes); wait a minute after k8s:up"
 
 OUT="benchmarks/results/$(date -u +%F)-k3d"
+[ "${PHP_SERVER:-fpm}" = octane ] && OUT="${OUT}-octane"
 $QUICK && OUT="${OUT}-quick"
 # A second run on the same day gets its own folder (-2, -3, ...), never overwriting the first.
 if [ -e "$OUT" ]; then n=2; while [ -e "${OUT}-${n}" ]; do n=$((n + 1)); done; OUT="${OUT}-${n}"; fi
@@ -52,6 +54,9 @@ say "Benchmark ${STARTED}, tag ${TAG}, results in ${OUT}"
 # The environment, recorded once (read by benchmarks/report.py for the results Markdown).
 COMMAND="$0 $*"
 [ -n "${FPM_MAX_CHILDREN:-}" ] && COMMAND="FPM_MAX_CHILDREN=${FPM_MAX_CHILDREN} ${COMMAND}"
+for var in OCTANE_MAX_REQUESTS OCTANE_WORKERS PHP_SERVER; do
+  [ -n "${!var:-}" ] && COMMAND="${var}=${!var} ${COMMAND}"
+done
 for var in BENCH_RUNS BENCH_CONCURRENCY BENCH_PAGES BENCH_PODS BENCH_EDITIONS; do
   [ -n "${!var:-}" ] && COMMAND="${var}=\"${!var}\" ${COMMAND}"
 done
@@ -196,6 +201,7 @@ for edition in "${EDITIONS[@]}"; do
 done
 
 step "Report"
-if $QUICK; then python3 -I "$ROOT/benchmarks/report.py" "$OUT" --no-site
+# Octane runs (ADR 0023) never replace the published results page.
+if $QUICK || [ "${PHP_SERVER:-fpm}" = octane ]; then python3 -I "$ROOT/benchmarks/report.py" "$OUT" --no-site
 else python3 -I "$ROOT/benchmarks/report.py" "$OUT"; fi
 say "Finished $(date -u +%FT%TZ); started ${STARTED}"

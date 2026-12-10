@@ -33,6 +33,11 @@ if [ "$what" = php ] || [ "$what" = all ]; then
   [ -f php/october/artisan ] || die "no October install in php/october (see php/README.md)"
   build october-v4-fpm php/Dockerfile fpm --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
   build october-v4-nginx php/Dockerfile nginx --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
+  # Laravel Octane (ADR 0023): needs the install's auth.json for October's Composer repository,
+  # passed as a build secret (never copied into the image).
+  [ -f php/october/auth.json ] || die "php/october/auth.json is missing: the octane image runs composer require"
+  build october-v4-octane php/Dockerfile octane --secret id=composer_auth,src=php/october/auth.json --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
+  build october-v4-nginx-octane php/Dockerfile nginx-octane --build-arg "PHP_IMAGE=${PHP_IMAGE}" --build-arg "NGINX_IMAGE=${NGINX_IMAGE}" --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}"
 fi
 if [ "$what" = rust ] || [ "$what" = all ]; then
   require_pinned RUST_IMAGE RUNTIME_IMAGE
