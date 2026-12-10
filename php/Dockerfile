@@ -57,6 +57,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends $PHPIZE_DEPS libbrotli-dev \
  && printf '\n\n\n\n\n\n' | pecl install "swoole-${SWOOLE_VERSION}" \
  && docker-php-ext-enable swoole \
+ && docker-php-ext-install -j"$(nproc)" pcntl \
  && apt-get purge -y --auto-remove $PHPIZE_DEPS \
  && rm -rf /var/lib/apt/lists/* /tmp/pear
 COPY php/docker/octane.ini /usr/local/etc/php/conf.d/zz-octane.ini
