@@ -25,11 +25,13 @@ This README is the starting point for reviewers. The full method and results are
 October's own public v1 demo theme runs unedited. `compat:check` flags exactly two things in it: one
 PHP code section and one plugin component.
 
-## One deliberate difference: CSRF
+## One documented difference: CSRF on AJAX requests
 
-October v4.4.15, in its default configuration, accepted an AJAX POST with an invalid `X-XSRF-TOKEN`
-header and ran the handler. October RS rejects it with 419. We kept the check on purpose, and would
-value your view on it: [`tests/fixtures/ajax/no-csrf/divergence.md`](tests/fixtures/ajax/no-csrf/divergence.md).
+October v4 runs an AJAX handler without checking the CSRF token. That is by design: a handler only
+runs when the request carries `X-Requested-With` and `X-AJAX-HANDLER`, which a browser cannot send
+cross-site without a CORS preflight, and the form postback path does check the token. October RS
+checks the token on AJAX requests too, so a client without a token gets 419 instead of 200. Details:
+[`tests/fixtures/ajax/no-csrf/divergence.md`](tests/fixtures/ajax/no-csrf/divergence.md).
 
 ## How compatibility was checked
 
@@ -39,7 +41,7 @@ value your view on it: [`tests/fixtures/ajax/no-csrf/divergence.md`](tests/fixtu
 2. **Golden comparison.** October RS renders the same theme for the same requests, and
    [`scripts/golden-check.py`](scripts/golden-check.py) compares the two. Only the normalizations
    listed in [`docs/qa/test-plan.md`](docs/qa/test-plan.md) are allowed. Result: all 14 cases match,
-   with the CSRF difference above.
+   with the documented CSRF difference above.
 3. **End-to-end suite.** [`tests/e2e/`](tests/e2e/) runs 43 checks in Google Chrome against both
    runtimes at 1, 2 and 3 servers behind a load balancer: 6 setups, all passing.
 

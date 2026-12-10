@@ -35,8 +35,10 @@ unknown handler, 500 handler failure; production messages are generic.
 ### PAR-AJAX-05 — CSRF
 Expected: a request without a valid token is rejected and nothing runs. October RS: `419` (Laravel).
 OBSERVED difference: October v4.4.15 with its default configuration accepted an invalid
-`X-XSRF-TOKEN` and ran the handler; October RS keeps rejecting it on purpose
-(`tests/fixtures/ajax/no-csrf/divergence.md`).
+`X-XSRF-TOKEN` on an AJAX request and ran the handler. This is by design (October team, 2026-12-10):
+AJAX handlers need `X-Requested-With` and `X-AJAX-HANDLER`, which a browser cannot send cross-site
+without a CORS preflight, and the form postback path checks the token. October RS checks the token on
+AJAX too, which is stricter (`tests/fixtures/ajax/no-csrf/divergence.md`).
 
 ### PAR-AJAX-06 — `{% framework %}` / `{% framework extras %}`
 Expected: a script tag for the AJAX client; `extras` adds flash messages, loading indicators and

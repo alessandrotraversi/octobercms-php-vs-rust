@@ -32,8 +32,9 @@ Adding one needs a line here with the reason.
 
 `python3 scripts/golden-check.py` replays every case against October RS (`./scripts/init.sh`) and
 prints SAME, DIFF or DIVERGES. A case with `divergence.md` is a deliberate, documented difference.
-First run, 2026-12-04: 13 of 14 cases match October v4.4.15 after N1–N5; `ajax/no-csrf` diverges on
-purpose (October RS keeps its CSRF check).
+First run, 2026-12-04: 13 of 14 cases match October v4.4.15 after N1–N5; `ajax/no-csrf` differs on
+purpose: October RS also checks the token on AJAX requests, which October v4 does not need to
+(see the case's `divergence.md`).
 
 ## Cases
 
