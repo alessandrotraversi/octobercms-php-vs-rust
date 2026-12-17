@@ -4,7 +4,7 @@
 
 October RS reimplements October CMS on Laravel Rust so that existing October themes run on a Rust
 runtime unchanged. This repository is a proof of concept, built to be shown to the October CMS team
-together with a written proposal (https://claude.ai/artifact/QnD3L31i3MVQqygMTLENd9).
+together with a written proposal.
 
 ## The question
 

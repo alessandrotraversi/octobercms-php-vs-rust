@@ -39,4 +39,5 @@ cargo deny --manifest-path rust/Cargo.toml check     # once rust/deny.toml exist
 - Conventional Commits (`feat(F03): …`, `fix(F03): cycle 2 — …`, `docs(adr): …`).
 - One branch per feature: `feat/F<ID>-<slug>`. PRs only from feature branches.
 - Never `--no-verify`. Never commit `.env`, license keys, the official October demo theme or its output.
-- The repository is private until the October team answers; do not add public remotes.
+- The repository is public as a research project, with the October team's agreement. The README keeps
+  the "not affiliated with or endorsed by October CMS" note near the top.

@@ -1,14 +1,21 @@
 # October RS
 
-October RS is a proof of concept that serves October CMS themes on
+> **Not affiliated with or endorsed by October CMS.** October RS is an independent research project.
+> October CMS is a trademark of its owners; the name is used with the October team's permission.
+
+October RS is a research proof of concept that serves October CMS themes on
 Laravel Rust (0.1.5, built on Axum and Tokio). It answers one question:
 
 **Can an October CMS theme run on Laravel Rust without its author rewriting it?**
 
 For classic themes, the answer so far is yes. The same theme renders the same HTML on October v4 and
-on October RS, and on the same CPU October RS served 20 to 37 times the requests per second.
+on October RS. On the same CPU, October RS served 11.5 to 18.4 times the requests per second of
+October v4 running on Laravel Octane, its fastest supported setup (and 20 to 37 times October v4 on
+php-fpm).
 
-This README is the starting point for reviewers. The full method and results are written up in
+October RS is a study of Laravel Rust on a real system, not a replacement for October CMS: plugins,
+PHP code sections, Tailor and the backend do not run on it (see below), and October CMS has no plans
+for a Rust runtime. The method and the first results are written up in
 [Can an October CMS theme run on Rust unchanged? How I tested it](https://medium.com/@alessandro.traversi/can-an-october-cms-theme-run-on-rust-unchanged-how-i-tested-it-897e21e56802).
 
 ## What works, and what does not
@@ -71,15 +78,33 @@ To run October v4 side by side for comparison, see [`php/README.md`](php/README.
 Both runtimes serve the same theme and the same data in a local k3d cluster: 1 CPU and 1 GiB per
 server, one runtime at a time, the database reseeded before every deploy, `oha` as the load
 generator. The matrix covers 2 runtimes, 1 to 3 servers, 4 pages, 10, 50 and 100 connections, and
-3 repetitions: 216 runs, and the whole matrix was run twice.
+3 repetitions: 216 runs per full benchmark.
 
-- Results: [`benchmarks/results/2026-12-06-k3d.md`](benchmarks/results/2026-12-06-k3d.md) and
-  [`2026-12-06-k3d-2.md`](benchmarks/results/2026-12-06-k3d-2.md), with every raw `oha` record,
-  the hardware, the image versions and the exact commands.
+October v4 was measured in two setups: php-fpm, which boots the framework on every request, and
+Laravel Octane (Swoole), which keeps it in memory (ADR 0023, suggested by the October team).
+Requests per second with 1 server and 50 connections, median of 3 runs:
+
+| Page | October v4, php-fpm | October v4, Octane | October RS | RS ÷ Octane |
+| --- | ---: | ---: | ---: | ---: |
+| Home `/` | 146 | 272 | 3,934 | 14.4× |
+| Blog list `/blog` | 141 | 262 | 3,417 | 13.1× |
+| Blog post | 144 | 287 | 4,578 | 15.9× |
+| About `/about` | 150 | 307 | 5,588 | 18.2× |
+
+Across the whole matrix, Octane gives October v4 about twice the throughput of php-fpm, and October RS
+serves 11.5 to 18.4 times the requests per second of October v4 on Octane. Memory per server: php-fpm
+64 to 88 MiB, Octane 204 to 222 MiB, October RS 11 to 21 MiB.
+
+- Octane results: [`benchmarks/results/2026-12-10-k3d-octane.md`](benchmarks/results/2026-12-10-k3d-octane.md).
+- php-fpm results: [`2026-12-06-k3d.md`](benchmarks/results/2026-12-06-k3d.md) and
+  [`2026-12-06-k3d-2.md`](benchmarks/results/2026-12-06-k3d-2.md).
+- Every result folder holds the raw `oha` records, the hardware, the image versions and the exact
+  commands.
 - Method and how to rerun it: [`benchmarks/README.md`](benchmarks/README.md).
 
 All numbers come from one Mac mini (Apple M4 Pro, 24 GiB). Expect other absolute numbers on other
-hardware; the ratio is the more portable finding.
+hardware; the ratio is the more portable finding. At 3 servers the load generator and the ingress
+share the machine, so October RS's scaling there is partly limited by the environment.
 
 ## Where things are
 
@@ -103,7 +128,7 @@ folders hold its specs, contracts and evaluation reports.
 
 Copyright © 2026 Alessandro Traversi. All rights reserved.
 
-This repository is shared privately with the October CMS team for evaluation. No license to use,
-copy, modify or distribute it is granted. October CMS is a trademark of Responsiv Pty. Ltd.; this
-project is not affiliated with or endorsed by it. Third-party code is listed in
+This repository is public for reading as a research project. No license to use, copy, modify or
+distribute it is granted. October CMS is a trademark of its owners; this project is not affiliated
+with or endorsed by October CMS. No October CMS source code is included. Third-party code is listed in
 [`THIRD_PARTY.md`](THIRD_PARTY.md).

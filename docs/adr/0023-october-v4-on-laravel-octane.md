@@ -8,7 +8,7 @@
 
 The published benchmark (F11, results of 2026-12-06) runs October v4 on php-fpm, which boots the
 framework for every request: about 7 ms of CPU per page alone (`php-profile.sh`, 2026-12-05). The
-October team pointed out (Sam Georges, email, 2026-12-10) that October v4 also runs on Laravel Octane,
+October team pointed out (email, 2026-12-10) that October v4 also runs on Laravel Octane,
 which keeps the application in memory between requests, and that most of the gap likely comes from
 that boot. A comparison that leaves out October's fastest supported setup overstates the gap.
 

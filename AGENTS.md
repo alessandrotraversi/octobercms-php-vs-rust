@@ -8,8 +8,8 @@
 
 October RS (working name) reimplements October CMS on **Laravel Rust** (Laravel's official Rust
 framework, first public beta 1 December 2026, MIT, built on Axum + Tokio). This repository is the
-proof of concept shown to the October CMS team with the written proposal:
-https://claude.ai/artifact/QnD3L31i3MVQqygMTLENd9
+proof of concept, shown to the October CMS team and public as a research project since December
+2026 (not affiliated with or endorsed by October CMS).
 
 **The question the PoC answers:** can an October CMS theme run on Laravel Rust without its author
 rewriting it?
@@ -26,7 +26,8 @@ rewriting it?
   October team says otherwise.
 - **Test theme.** The repository ships its own theme in October's format (`themes/demo/`). The
   official October demo theme is used only for private testing and is never committed.
-- **Repository stays private** until the October team has answered.
+- **Public research repository** (the October team agreed, December 2026). Keep the "not affiliated
+  with or endorsed by October CMS" note near the top of the README.
 - **Laravel Rust is beta (0.x).** Pin exact versions. Only the `framework` module touches its APIs
   (load the `october-rs-arch` skill). Never guess an API: check its docs or crate source first.
   Requires Rust 1.99 or later.

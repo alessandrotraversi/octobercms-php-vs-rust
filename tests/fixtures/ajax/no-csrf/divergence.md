@@ -6,7 +6,7 @@ with an invalid `X-XSRF-TOKEN` header: it ran `contactForm::onSubmit`, stored th
 
 ## Why October v4 accepts it: by design, not a vulnerability
 
-The October team explained the design (Sam Georges, email, 2026-12-10): an AJAX handler only runs
+The October team explained the design (email, 2026-12-10): an AJAX handler only runs
 when the request carries the `X-Requested-With` and `X-AJAX-HANDLER` headers, and a browser cannot
 send those headers cross-site without a CORS preflight, which the site does not allow. A forged
 cross-site AJAX request therefore never reaches the handler. The form postback path, where the
